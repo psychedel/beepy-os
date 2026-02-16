@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+obj-m += beepy-kbd.o
+
+beepy-kbd-objs += \
+	src/main.o \
+	src/params_iface.o \
+	src/sysfs_iface.o \
+	src/input_iface.o \
+	src/input_fw.o \
+	src/input_rtc.o \
+	src/input_display.o \
+	src/input_modifiers.o \
+	src/input_touch.o \
+	src/input_meta.o
+
+ccflags-y := -g -std=gnu99 -Wno-declaration-after-statement
+
+dtbo-y := sharp-drm.dtbo
+always := $(dtbo-y)
+
+DTC ?= dtc
+PWD := $(shell pwd)
+KERNEL_SRC ?=
+
+.PHONY: all modules dtbo clean
+
+all: modules dtbo
+
+modules:
+	@if [ -z "$(KERNEL_SRC)" ]; then \
+		echo "ERROR: KERNEL_SRC is not set"; \
+		echo "Example: make KERNEL_SRC=/path/to/kernel"; \
+		exit 1; \
+	fi
+	$(MAKE) -C $(KERNEL_SRC) M=$(PWD) modules
+
+modules_install:
+	$(MAKE) -C $(KERNEL_SRC) M=$(PWD) modules_install
+
+dtbo: beepy-kbd.dtbo
+
+beepy-kbd.dtbo: beepy-kbd.dts
+	$(DTC) -@ -I dts -O dtb \
+		-W no-unit_address_vs_reg \
+		-o $@ $<
+
+clean:
+	$(MAKE) -C $(KERNEL_SRC) M=$(PWD) clean
+	rm -f beepy-kbd.dtbo

@@ -1,0 +1,8 @@
+[Unit]
+Description=Sharp GPIO Keys input watcher
+
+[Path]
+PathExists=/dev/input/by-path/platform-gpio-keys-event
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,30 @@
+From: beepy-os <beepy-os@localhost>
+Subject: [PATCH] brcmfmac: disable 4-way handshake offload for STA mode
+
+BCM43430 firmware (7.45.98.118) advertises sup_wpa (FWSUP) capability
+but fails to complete the 4-way handshake in firmware, causing
+authentication timeouts. wpa_supplicant delegates the handshake to the
+driver and waits for a "port authorized" indication that never comes.
+
+Remove the NL80211_EXT_FEATURE_4WAY_HANDSHAKE_STA_PSK and _STA_1X
+advertisements so wpa_supplicant performs the 4-way handshake in
+software instead.
+
+Upstream-Status: Inappropriate [device-specific workaround]
+Signed-off-by: beepy-os <beepy-os@localhost>
+
+--- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/cfg80211.c
++++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/cfg80211.c
+@@ -7879,12 +7879,8 @@ static int brcmf_setup_wiphy(struct wiphy *wiphy, struct brcmf_if *ifp)
+ 	if (!ifp->drvr->settings->roamoff)
+ 		wiphy->flags |= WIPHY_FLAG_SUPPORTS_FW_ROAM;
+ 	if (brcmf_feat_is_enabled(ifp, BRCMF_FEAT_FWSUP)) {
+-		wiphy_ext_feature_set(wiphy,
+-				      NL80211_EXT_FEATURE_4WAY_HANDSHAKE_STA_PSK);
+-		wiphy_ext_feature_set(wiphy,
+-				      NL80211_EXT_FEATURE_4WAY_HANDSHAKE_STA_1X);
+ 		if (brcmf_feat_is_enabled(ifp, BRCMF_FEAT_SAE))
+ 			wiphy_ext_feature_set(wiphy,
+ 					      NL80211_EXT_FEATURE_SAE_OFFLOAD);
+ 	}
+ 	if (brcmf_feat_is_enabled(ifp, BRCMF_FEAT_FWAUTH)) {

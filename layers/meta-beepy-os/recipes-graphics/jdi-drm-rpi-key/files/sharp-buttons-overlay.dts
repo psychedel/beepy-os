@@ -1,0 +1,26 @@
+/dts-v1/;
+/plugin/;
+
+/ {
+    compatible = "brcm,bcm2835";
+
+    fragment@0 {
+        target-path = "/";
+        __overlay__ {
+
+            gpio_keys: gpio-keys {
+                compatible = "gpio-keys";
+                #address-cells = <1>;
+                #size-cells = <0>;
+
+                button1 {
+                    label = "Sharp Button";
+                    /* linux,code = <116>; */ /* KEY_POWER */
+                    linux,code = <148>; /* KEY_PROG1 */
+                    gpios = <&gpio 17 1>; /* GPIO17, active low */
+                    debounce-interval = <50>;
+                };
+            };
+        };
+    };
+};

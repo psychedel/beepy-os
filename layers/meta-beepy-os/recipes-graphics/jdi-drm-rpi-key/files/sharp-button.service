@@ -1,0 +1,14 @@
+[Unit]
+Description=Sharp Backlight Button Handler
+After=systemd-modules-load.service
+Requires=systemd-modules-load.service
+
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/bin/sharp-buttons.sh
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target
