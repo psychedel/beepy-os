@@ -1,0 +1,11 @@
+# Build artifacts and caches
+builds/
+yocto-cache/
+
+# Source working copies (for local development)
+src/
+
+# Backup files
+*_bk1
+*_bb_1
+* copy*
