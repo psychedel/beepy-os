@@ -2,3 +2,11 @@
 	path = poky
 	url = git://git.yoctoproject.org/poky
 	branch = walnascar
+[submodule "layers/meta-openembedded"]
+	path = layers/meta-openembedded
+	url = https://github.com/openembedded/meta-openembedded.git
+	branch = walnascar
+[submodule "layers/meta-raspberrypi"]
+	path = layers/meta-raspberrypi
+	url = https://github.com/agherzan/meta-raspberrypi.git
+	branch = walnascar
