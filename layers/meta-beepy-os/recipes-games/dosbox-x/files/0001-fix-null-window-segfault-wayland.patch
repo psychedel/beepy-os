@@ -1,0 +1,27 @@
+Upstream-Status: Pending
+
+diff --git a/src/gui/sdlmain.cpp b/src/gui/sdlmain.cpp
+index dc07e2082..7c8a15726 100644
+--- a/src/gui/sdlmain.cpp
++++ b/src/gui/sdlmain.cpp
+@@ -1810,6 +1810,9 @@ SDL_Window* GFX_SetSDLWindowMode(uint16_t width, uint16_t height, SCREEN_TYPES s
+                 !(saved_flags & SDL_WINDOW_MAXIMIZED)) {
+                 SDL_SetWindowPosition(sdl.window, saved_x, saved_y); // restore position.
+             }
++        } else {
++            LOG_MSG("SDL: Failed to create window: %s", SDL_GetError());
++            return NULL;
+         }
+         sdl.surface = SDL_GetWindowSurface(sdl.window);
+         SDL_GetWindowSize(sdl.window, &currWidth, &currHeight);
+@@ -4189,7 +4192,9 @@ static void GUI_StartUp() {
+ #if defined(C_SDL2)
+     if (!initgl) {
+         GFX_SetResizeable(true);
+-        if (!GFX_SetSDLSurfaceWindow(640,400))
++        uint16_t init_w = (sdl.desktop.full.width && sdl.desktop.full.width < 640) ? (uint16_t)sdl.desktop.full.width : 640;
++        uint16_t init_h = (sdl.desktop.full.height && sdl.desktop.full.height < 400) ? (uint16_t)sdl.desktop.full.height : 400;
++        if (!GFX_SetSDLSurfaceWindow(init_w, init_h))
+             E_Exit("Could not initialize video: %s",SDL_GetError());
+         sdl.surface = SDL_GetWindowSurface(sdl.window);
+     }
