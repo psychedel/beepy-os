@@ -10,3 +10,11 @@
 	path = layers/meta-raspberrypi
 	url = https://github.com/agherzan/meta-raspberrypi.git
 	branch = walnascar
+[submodule "layers/meta-wayland"]
+	path = layers/meta-wayland
+	url = https://codeberg.org/flk/meta-wayland.git
+	branch = walnascar
+[submodule "layers/meta-webkit"]
+	path = layers/meta-webkit
+	url = https://github.com/Igalia/meta-webkit.git
+	branch = walnascar
