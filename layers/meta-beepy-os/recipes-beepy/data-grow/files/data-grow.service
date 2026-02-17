@@ -1,0 +1,11 @@
+[Unit]
+Description=Grow data partition
+After=local-fs.target
+ConditionPathExists=!/data/.grown
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/data-grow.sh
+
+[Install]
+WantedBy=multi-user.target

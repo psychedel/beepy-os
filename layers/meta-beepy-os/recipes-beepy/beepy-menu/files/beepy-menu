@@ -1,0 +1,184 @@
+#!/bin/sh
+
+# -------- config --------
+BAT_PERC="/sys/firmware/beepy/battery_percent"
+BAT_VOLT="/sys/firmware/beepy/battery_volts"
+THERM_PATH="/sys/class/thermal"
+IFACE_WIFI="$(nmcli -t -f DEVICE,TYPE dev | grep ':wifi' | cut -d: -f1)"
+# ------------------------
+
+pause() {
+    echo
+    printf "Press Enter to continue..."
+    read _
+}
+
+battery_status() {
+    echo "=== Battery status ==="
+
+    echo "Battery percent: $(cat "$BAT_PERC" 2>/dev/null)%"
+    echo "Battery volts: $(cat "$BAT_VOLT" 2>/dev/null)V"
+
+    pause
+}
+
+temperature_status() {
+    echo "=== Temperature ==="
+
+    for t in /sys/class/thermal/thermal_zone*; do
+        [ -f "$t/temp" ] || continue
+        raw="$(cat "$t/temp")"
+        deg=$((raw / 1000))
+        echo "$(basename "$t"): ${deg}°C"
+    done
+
+    pause
+}
+
+
+cpu_status() {
+    echo "=== CPU ==="
+    echo "Model:"
+    sed -n '1p' /proc/cpuinfo
+
+    echo
+    echo "Load average:"
+    cat /proc/loadavg
+
+    pause
+}
+
+memory_status() {
+    echo "=== Memory (RAM) ==="
+    free -h
+
+    echo
+    echo "=== Storage ==="
+    df -h /
+
+    pause
+}
+
+wifi_status() {
+    echo "=== Wi-Fi status ==="
+    nmcli dev status
+    echo
+    nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list
+    pause
+}
+
+wifi_connect() {
+    echo "=== Wi-Fi networks ==="
+
+    LANG=C LC_ALL=C nmcli -t -f SSID,SIGNAL,SECURITY dev wifi list | grep -v '^$' > /tmp/wifi_list
+
+    if [ ! -s /tmp/wifi_list ]; then
+        echo "No Wi-Fi networks found"
+        pause
+        return
+    fi
+
+    i=1
+    while IFS= read -r line; do
+        ssid="$(echo "$line" | cut -d: -f1)"
+        signal="$(echo "$line" | cut -d: -f2)"
+        sec="$(echo "$line" | cut -d: -f3)"
+        printf "%2d) %-20s %3s%% %s\n" "$i" "$ssid" "$signal" "$sec"
+        i=$((i + 1))
+    done < /tmp/wifi_list
+
+    echo
+    printf "Select number: "
+    read sel
+
+    ssid="$(sed -n "${sel}p" /tmp/wifi_list | cut -d: -f1)"
+    rm -f /tmp/wifi_list
+
+    if [ -z "$ssid" ]; then
+        echo "Invalid selection"
+        pause
+        return
+    fi
+
+    printf "Password (empty for open network): "
+    stty -echo
+    read pass
+    stty echo
+    echo
+
+    if [ -z "$pass" ]; then
+        nmcli dev wifi connect "$ssid"
+    else
+        nmcli dev wifi connect "$ssid" password "$pass"
+    fi
+
+    echo "Connection attempt finished."
+    pause
+}
+
+keyboard_test() {
+    echo "=== Keyboard test ==="
+    echo "Type something (ESC to exit):"
+
+    evtest /dev/input/by-path/platform-3f804000.i2c-event-kbd
+
+    echo "Connection attempt finished."
+    pause
+}
+
+mouse_test() {
+    echo "=== Mouse test ==="
+    echo "Move the mouse and click buttons (ESC to exit):"
+
+    evtest /dev/input/by-path/platform-3f804000.i2c-event-mouse
+
+    echo "Connection attempt finished."
+    pause
+}
+
+gpu_test() {
+    echo "=== GPU test (glmark2 Wayland fullscreen) ==="
+    echo
+    echo "Starting glmark2-es2-wayland in fullscreen..."
+    echo "Press ESC inside the window to exit."
+    echo
+
+    glmark2-es2-wayland --fullscreen
+
+    pause
+}
+
+# -------- main loop --------
+while true; do
+    clear
+    echo "=============================="
+    echo "   Beepy System Console"
+    echo "=============================="
+    echo "1) Battery status"
+    echo "2) Temperature"
+    echo "3) CPU"
+    echo "4) Memory (RAM / Storage)"
+    echo "5) Wi-Fi status"
+    echo "6) Connect to Wi-Fi"
+    echo "7) Keyboard test"
+    echo "8) Mouse test"
+    echo "9) GPU test (glmark2 Wayland)"
+    echo "0) Exit to shell"
+    echo
+    printf "Select: "
+    read choice
+
+    case "$choice" in
+        1) battery_status ;;
+        2) temperature_status ;;
+        3) cpu_status ;;
+        4) memory_status ;;
+        5) wifi_status ;;
+        6) wifi_connect ;;
+        7) keyboard_test ;;
+        8) mouse_test ;;
+        9) gpu_test ;;
+        0) clear; exit 0 ;;
+        *) echo "Invalid choice"; pause ;;
+    esac
+done
