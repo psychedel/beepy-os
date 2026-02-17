@@ -1,0 +1,23 @@
+Upstream-Status: Pending
+Reason: wayland-protocols >= 1.41 adds XDG_TOPLEVEL_STATE_CONSTRAINED_* enums,
+        foot 1.21.0 does not yet handle them and fails with -Werror=switch.
+
+diff --git a/wayland.c b/wayland.c
+index 14d9bed9..a4145290 100644
+--- a/wayland.c
++++ b/wayland.c
+@@ -885,6 +885,14 @@ xdg_toplevel_configure(void *data, struct xdg_toplevel *xdg_toplevel,
+         case XDG_TOPLEVEL_STATE_TILED_TOP:    is_tiled_top = true; break;
+         case XDG_TOPLEVEL_STATE_TILED_BOTTOM: is_tiled_bottom = true; break;
+
++#if defined(XDG_TOPLEVEL_STATE_CONSTRAINED_LEFT_SINCE_VERSION)
++        case XDG_TOPLEVEL_STATE_CONSTRAINED_LEFT:
++        case XDG_TOPLEVEL_STATE_CONSTRAINED_RIGHT:
++        case XDG_TOPLEVEL_STATE_CONSTRAINED_TOP:
++        case XDG_TOPLEVEL_STATE_CONSTRAINED_BOTTOM:
++            break;
++#endif
++
+ #if defined(XDG_TOPLEVEL_STATE_SUSPENDED_SINCE_VERSION)
+         case XDG_TOPLEVEL_STATE_SUSPENDED:    is_suspended = true; break;
+ #endif

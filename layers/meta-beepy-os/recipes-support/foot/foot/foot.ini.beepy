@@ -1,0 +1,15 @@
+shell=/bin/bash --login
+term=xterm-256color
+font=monospace:size=8
+dpi-aware=no
+
+[scrollback]
+lines=10000
+
+[cursor]
+style=block
+blink=no
+
+[colors]
+background=000000
+foreground=dddddd

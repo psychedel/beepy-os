@@ -1,0 +1,13 @@
+setopt prompt_subst
+autoload -U colors vcs_info
+colors
+
+zstyle ':vcs_info:*' enable git
+precmd() { vcs_info }
+
+PROMPT='
+%F{cyan}%n@beepy%f %F{blue}%~%f %F{magenta}${vcs_info_msg_0_}%f
+%F{green}❯%f '
+
+source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh

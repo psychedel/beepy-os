@@ -1,0 +1,46 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 30,
+
+  "modules-left": [
+    "sway/workspaces"
+  ],
+ 
+  "modules-right": [
+    "custom/network",
+    "clock",
+    "custom/beepy-battery"
+  ],
+
+  "sway/workspaces": {
+    "disable-scroll": true,
+    "disable-click": false,
+    "all-outputs": true,
+    "format": "{name}",
+    "persistent-workspaces": {
+      "1": [],
+      "2": [],
+      "3": [],
+      "4": [],
+      "5": []
+    }
+  },
+
+  "custom/network": {
+    "exec": "/usr/bin/custom-network.sh",
+    "interval": 5
+  },
+
+  "clock": {
+    "format": "{:%H:%M}",
+    "tooltip": true,
+    "tooltip-format": "📅 {:%d}\n<tt>{calendar}</tt>"
+  },
+
+  "custom/beepy-battery": {
+    "exec": "sh -c 'p=$(cat /sys/firmware/beepy/battery_percent 2>/dev/null || echo --); printf \"%3s%% \" \"$p\"'",
+    "interval": 30,
+    "tooltip": false
+  }
+}

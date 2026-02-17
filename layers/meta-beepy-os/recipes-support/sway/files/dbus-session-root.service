@@ -1,0 +1,24 @@
+[Unit]
+Description=DBus session bus for root (embedded)
+After=dbus.service
+Before=sway.service
+
+[Service]
+Type=simple
+User=root
+
+# Создаём runtime dir на всякий случай
+ExecStartPre=/bin/mkdir -p /run/user/0
+ExecStartPre=/bin/chmod 0700 /run/user/0
+
+ExecStart=/usr/bin/dbus-daemon \
+  --session \
+  --address=unix:path=/run/user/0/bus \
+  --nofork \
+  --nopidfile
+
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,122 @@
+tooltip {
+    background: #F0F0F0;
+    color: #1C1C1C;
+
+    border: 2px solid #00A050;
+    border-radius: 6px;
+
+    padding: 6px;
+
+    font-family: monospace;
+    font-size: 11px;
+}
+
+tooltip label,
+tooltip label tt {
+    color: #1C1C1C;
+    font-family: monospace;
+    font-size: 11px;
+}
+
+tooltip label big {
+    color: #005030;
+    font-weight: bold;
+}
+
+#workspaces button {
+    padding: 2px 6px;
+    margin: 1px;
+
+    font-family: monospace;
+    font-size: 12px;
+
+    border: 2px solid #000000;
+    border-radius: 6px;
+}
+
+/* WS1 — светлый */
+#workspaces button:nth-child(1) {
+    background: #E8E8E8;
+    color: #000000;
+}
+
+/* WS2 — тёмный */
+#workspaces button:nth-child(2) {
+    background: #1C1C1C;
+    color: #E0E0E0;
+}
+
+/* WS3 — жёлтый */
+#workspaces button:nth-child(3) {
+    background: #FFB000;
+    color: #000000;
+}
+
+/* WS4 — синий */
+#workspaces button:nth-child(4) {
+    background: #3A6EA5;
+    color: #FFFFFF;
+}
+
+/* WS5 — красный */
+#workspaces button:nth-child(5) {
+    background: #C04040;
+    color: #FFFFFF;
+}
+
+/* WS6 — светло-серый */
+#workspaces button:nth-child(6) {
+    background: #C0C0C0;
+    color: #000000;
+}
+
+/* WS7 — тёмно-синий (почти чёрный, но с оттенком) */
+#workspaces button:nth-child(7) {
+    background: #202840;
+    color: #FFFFFF;
+}
+
+/* WS8 — оранжевый */
+#workspaces button:nth-child(8) {
+    background: #E07000;
+    color: #000000;
+}
+
+/* WS9 — инвертированный */
+#workspaces button:nth-child(9) {
+    background: #000000;
+    color: #FFFFFF;
+    border-color: #FFFFFF;
+}
+
+/* Focused */
+#workspaces button.focused {
+    border-width: 3px;
+}
+
+/* Hover — без эффектов */
+#workspaces button:hover {
+    background: inherit;
+}
+
+#window,
+#tray,
+#custom-network,
+#clock,
+#custom-beepy-battery {
+    padding: 2px 6px;
+    margin: 1px;
+
+    color: #B0C4DE;
+    background: #1C1C1C;
+
+    border: 2px solid #FFB000;
+    border-radius: 5px;
+
+    font-family: monospace;
+    font-size: 12px;
+}
+
+#window {
+    min-width: 80px;
+}

@@ -1,0 +1,103 @@
+### --------------------------------------------------
+### Input
+### --------------------------------------------------
+input * {
+    xkb_layout us
+    xkb_options ""
+}
+
+bar {
+    status_command waybar
+}
+
+focus_follows_mouse yes
+
+### --------------------------------------------------
+### Background
+### --------------------------------------------------
+#exec swaybg -c "#000000"
+output * bg /usr/share/backgrounds/sway/Sway_Wallpaper_Blue_1920x1080.png fill
+
+
+### --------------------------------------------------
+### Autostart
+### --------------------------------------------------
+exec exec mako
+exec waybar
+exec foot
+
+# --------------------------------------------------
+# Disable window titles completely (all apps)
+# --------------------------------------------------
+default_border pixel 2
+default_floating_border pixel 2
+
+# Terminal
+bindsym Mod4+Return exec foot
+
+bindsym Mod4+d exec dmenu-wl_run
+
+bindsym Mod4+1 workspace 1
+bindsym Mod4+2 workspace 2
+bindsym Mod4+3 workspace 3
+bindsym Mod4+4 workspace 4
+
+
+# Reload / exit / kill
+bindsym Mod4+c reload
+bindsym Mod4+e exit
+bindsym Mod4+q kill
+
+# Focus movement (vim)
+bindsym Mod4+h focus left
+bindsym Mod4+j focus down
+bindsym Mod4+k focus up
+bindsym Mod4+l focus right
+
+# Focus movement (arrows)
+bindsym Mod4+Left  focus left
+bindsym Mod4+Down  focus down
+bindsym Mod4+Up    focus up
+bindsym Mod4+Right focus right
+
+# Workspace navigation (letters)
+bindsym Mod4+u workspace prev
+bindsym Mod4+i workspace next
+workspace_auto_back_and_forth no
+
+# Move window
+bindsym Mod4+Shift+u move container to workspace prev
+bindsym Mod4+Shift+i move container to workspace next
+
+# Layout / tabs
+bindsym Mod4+t layout tabbed
+bindsym Mod4+f fullscreen toggle
+bindsym Mod4+v splitv
+bindsym Mod4+b splith
+bindsym Mod4+space floating toggle
+
+### --------------------------------------------------
+### Resize mode
+### --------------------------------------------------
+mode "resize" {
+    bindsym h resize shrink width 10px
+    bindsym l resize grow width 10px
+    bindsym k resize shrink height 10px
+    bindsym j resize grow height 10px
+
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+bindsym Mod4+r mode "resize"
+
+### --------------------------------------------------
+### Mouse helpers
+### --------------------------------------------------
+# Right click: Alt + Left Click
+bindsym Mod1+button1 seat - cursor press button3
+bindsym Mod1+button1 release seat - cursor release button3
+
+### --------------------------------------------------
+### Disable swaynag (embedded)
+### --------------------------------------------------
+swaynag_command /bin/true
