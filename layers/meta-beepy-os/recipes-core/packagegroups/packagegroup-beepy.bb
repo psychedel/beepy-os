@@ -3,11 +3,7 @@ LICENSE = "MIT"
 
 inherit packagegroup
 
-#PACKAGE_ARCH:forcevariable = "${MACHINE_ARCH}"
-#    beepy-wifi-provision
-#    wpa-supplicant
-
-PACKAGE_ARCH = "${MACHINE_ARCH}"
+PACKAGE_ARCH:forcevariable = "${MACHINE_ARCH}"
 
 RDEPENDS:${PN} = "\
     systemd \
@@ -19,6 +15,20 @@ RDEPENDS:${PN} = "\
     terminus-font \
     data-grow \
     beepy-menu \
+    bettercap \
+    wifite \
+    \
+    htop \
+    nano \
+    vim \
+    tmux \
+    screen \
+    strace \
+    lsof \
+    tree \
+    rsync \
+    procps \
+    util-linux \
 "
 
  
