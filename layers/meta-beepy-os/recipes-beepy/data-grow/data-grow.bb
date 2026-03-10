@@ -25,7 +25,7 @@ do_install() {
         ${D}${bindir}/data-grow.sh
 }
 
-RDEPENDS:${PN} = "util-linux-sfdisk util-linux-blockdev e2fsprogs-resize2fs"
+RDEPENDS:${PN} = "util-linux-sfdisk util-linux-partx e2fsprogs-resize2fs"
 
 FILES:${PN} = " \
     ${systemd_system_unitdir}/data-grow.service \

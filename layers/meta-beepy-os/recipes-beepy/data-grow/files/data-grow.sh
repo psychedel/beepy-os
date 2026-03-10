@@ -8,8 +8,16 @@ DEV=${DISK}p${PART}
 
 # Grow partition to fill remaining disk space using sfdisk
 echo ", +" | sfdisk --no-reread -N $PART $DISK
-blockdev --rereadpt $DISK
+# Update kernel's view of the partition size (may fail if already correct)
+partx -u -n $PART $DISK || true
 
 resize2fs $DEV
 
 touch /data/.grown
+
+# Create standard subdirectories
+mkdir -p /data/roms/dos
+mkdir -p /data/config
+
+# Set ownership to beepy user
+chown -R beepy:beepy /data

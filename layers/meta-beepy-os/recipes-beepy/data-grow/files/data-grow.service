@@ -5,7 +5,7 @@ ConditionPathExists=!/data/.grown
 
 [Service]
 Type=oneshot
-ExecStart=/usr/sbin/data-grow.sh
+ExecStart=/usr/bin/data-grow.sh
 
 [Install]
 WantedBy=multi-user.target
