@@ -9,6 +9,7 @@ IMAGE_INSTALL += "\
     linux-firmware \
     packagegroup-beepy \
     packagegroup-beepy-network \
+    packagegroup-beepy-security \
 "
 
 KERNEL_DEVICETREE:append = " overlays/sharp-drm.dtbo"
