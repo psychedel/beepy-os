@@ -1,0 +1,9 @@
+This package redistributes:
+
+1. The Nexmon firmware binary brcmfmac43430-sdio.bin and associated CLM/NVRAM
+   blobs.  These are provided under the original Nexmon terms, which combine
+   GPL-2.0-only code with Broadcom/Cypress firmware redistribution restrictions.
+2. The monitor-mode helper scripts authored for Beepy.  These scripts are
+   intentionally marked as CLOSED content (no redistribution beyond this image).
+
+Refer to the upstream Nexmon repository for the full GPL-2.0-only license text.
