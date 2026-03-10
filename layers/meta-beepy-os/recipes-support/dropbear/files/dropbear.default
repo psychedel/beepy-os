@@ -1,0 +1,2 @@
+# Allow root logins, create hostkeys as required
+DROPBEAR_EXTRA_ARGS="-R"
