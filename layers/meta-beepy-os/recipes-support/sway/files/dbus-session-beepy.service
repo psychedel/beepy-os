@@ -1,0 +1,23 @@
+[Unit]
+Description=DBus session bus for beepy user
+After=dbus.service
+Before=sway.service
+
+[Service]
+Type=simple
+User=beepy
+
+ExecStartPre=/bin/mkdir -p /run/user/1000
+ExecStartPre=/bin/chmod 0700 /run/user/1000
+
+ExecStart=/usr/bin/dbus-daemon \
+  --session \
+  --address=unix:path=/run/user/1000/bus \
+  --nofork \
+  --nopidfile
+
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

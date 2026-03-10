@@ -3,12 +3,12 @@ FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 SRC_URI += " \
     file://config \
     file://sway.service \
-    file://dbus-session-root.service \
+    file://dbus-session-beepy.service \
 "
 
 inherit systemd
 
-SYSTEMD_SERVICE:${PN} = "sway.service dbus-session-root.service"
+SYSTEMD_SERVICE:${PN} = "sway.service dbus-session-beepy.service"
 
 do_install:append() {
     # sway config
@@ -18,5 +18,5 @@ do_install:append() {
     # systemd service
     install -d ${D}${systemd_system_unitdir}
     install -m 0644 ${UNPACKDIR}/sway.service ${D}${systemd_system_unitdir}/sway.service
-    install -m 0644 ${UNPACKDIR}/dbus-session-root.service ${D}${systemd_system_unitdir}/dbus-session-root.service
+    install -m 0644 ${UNPACKDIR}/dbus-session-beepy.service ${D}${systemd_system_unitdir}/dbus-session-beepy.service
 }
