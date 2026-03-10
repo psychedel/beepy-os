@@ -18,14 +18,14 @@ inherit autotools pkgconfig
 
 PACKAGECONFIG ??= "opengl"
 
-PACKAGECONFIG[opengl] = "--enable-opengl,--disable-opengl,virtual/libgl"
+PACKAGECONFIG[opengl] = "--enable-opengl,--disable-opengl,virtual/egl virtual/libgles2"
 
 DEPENDS = "\
     libsdl2 \
     libpng \
     zlib \
     alsa-lib \
-    ${@bb.utils.contains('PACKAGECONFIG','opengl','virtual/libgl','',d)} \
+    ${@bb.utils.contains('PACKAGECONFIG','opengl','virtual/egl virtual/libgles2','',d)} \
 "
 
 EXTRA_OECONF = "\
