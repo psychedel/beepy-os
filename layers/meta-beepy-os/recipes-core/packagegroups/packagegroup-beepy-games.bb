@@ -4,10 +4,8 @@ inherit packagegroup features_check
 
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 
-#    dosbox
-#    dosbox-x
-
 RDEPENDS:${PN}  = "\
+    dosbox-x \
     dosbox-staging \
     dosmenu \
 "
