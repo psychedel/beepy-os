@@ -7,6 +7,7 @@
 #include <sys/wait.h>
 #include <cstdio>
 #include <cstring>
+#include <cctype>
 
 // ── 8x8 bitmap font (ASCII 32-126) ─────────────────────────────────────────
 static const uint8_t font8x8[95][8] = {
@@ -110,44 +111,52 @@ static const uint8_t font8x8[95][8] = {
 // ── colors ──────────────────────────────────────────────────────────────────
 struct Color { uint8_t r, g, b; };
 
-static const Color COL_BG        = {  0,   0, 100};  // dark blue background
-static const Color COL_BORDER    = {  0, 170, 170};  // cyan border
-static const Color COL_TITLE     = {255, 255,  85};  // yellow title
-static const Color COL_TEXT      = {170, 170, 170};  // light gray text
-static const Color COL_TEXT_SEL  = {255, 255, 255};  // white selected text
-static const Color COL_SEL_BG   = {  0,  80, 120};  // dark teal selection bar
-static const Color COL_ARROW    = { 85, 255,  85};  // bright green arrow
-static const Color COL_FOOTER   = {100, 100, 130};  // muted footer text
-static const Color COL_SHADOW   = {  0,   0,  50};  // shadow
-static const Color COL_EMPTY    = {120, 120, 140};  // dimmed hint text
-static const Color COL_HEADER_BG= {  0,  50,  80};  // header stripe bg
+static const Color COL_BG        = {  0,   0, 100};
+static const Color COL_BORDER    = {  0, 170, 170};
+static const Color COL_TITLE     = {255, 255,  85};
+static const Color COL_TEXT      = {170, 170, 170};
+static const Color COL_TEXT_SEL  = {255, 255, 255};
+static const Color COL_SEL_BG    = {  0,  80, 120};
+static const Color COL_ARROW     = { 85, 255,  85};
+static const Color COL_FOOTER    = {100, 100, 130};
+static const Color COL_EMPTY     = {120, 120, 140};
+static const Color COL_HEADER_BG = {  0,  50,  80};
+static const Color COL_OVERLAY   = {  0,   0,  30};
 
-// ── drawing helpers ─────────────────────────────────────────────────────────
-static void set_color(SDL_Renderer* r, Color c)
+// ── drawing helpers ──────────────────────────────────────────────────────────
+static Uint32 map_color(SDL_Surface* s, Color c)
 {
-    SDL_SetRenderDrawColor(r, c.r, c.g, c.b, 255);
+    return SDL_MapRGB(s->format, c.r, c.g, c.b);
 }
 
-static void draw_char(SDL_Renderer* r, int x, int y, char ch, int scale)
+static void fill_rect(SDL_Surface* s, int x, int y, int w, int h, Color c)
+{
+    SDL_Rect rc = {x, y, w, h};
+    SDL_FillRect(s, &rc, map_color(s, c));
+}
+
+static void draw_char(SDL_Surface* s, int x, int y, char ch, int scale, Color c)
 {
     int idx = ch - 32;
     if (idx < 0 || idx >= 95) idx = '?' - 32;
     const uint8_t* glyph = font8x8[idx];
+    Uint32 col = map_color(s, c);
     for (int row = 0; row < 8; row++) {
         uint8_t bits = glyph[row];
-        for (int col = 0; col < 8; col++) {
-            if (bits & (1 << col)) {
-                SDL_Rect px = {x + col * scale, y + row * scale, scale, scale};
-                SDL_RenderFillRect(r, &px);
+        for (int bit = 0; bit < 8; bit++) {
+            if (bits & (1 << bit)) {
+                SDL_Rect px = {x + bit * scale, y + row * scale, scale, scale};
+                SDL_FillRect(s, &px, col);
             }
         }
     }
 }
 
-static void draw_text(SDL_Renderer* r, int x, int y, const char* text, int scale = 1)
+static void draw_text(SDL_Surface* s, int x, int y, const char* text,
+                      Color c, int scale = 1)
 {
     for (const char* p = text; *p; p++) {
-        draw_char(r, x, y, *p, scale);
+        draw_char(s, x, y, *p, scale, c);
         x += 8 * scale;
     }
 }
@@ -157,43 +166,82 @@ static int text_width(const char* text, int scale = 1)
     return (int)strlen(text) * 8 * scale;
 }
 
-static void draw_text_centered(SDL_Renderer* r, int cx, int y,
-                                const char* text, int scale = 1)
+static void draw_text_centered(SDL_Surface* s, int cx, int y,
+                                const char* text, Color c, int scale = 1)
 {
-    draw_text(r, cx - text_width(text, scale) / 2, y, text, scale);
+    draw_text(s, cx - text_width(text, scale) / 2, y, text, c, scale);
 }
 
-// horizontal line made of a repeated character pattern
-static void draw_hline(SDL_Renderer* r, int x1, int x2, int y, int thick = 1)
+static void draw_hline(SDL_Surface* s, int x1, int x2, int y,
+                       Color c, int thick = 1)
 {
     SDL_Rect rc = {x1, y, x2 - x1, thick};
-    SDL_RenderFillRect(r, &rc);
+    SDL_FillRect(s, &rc, map_color(s, c));
 }
 
-// box frame
-static void draw_box(SDL_Renderer* r, int x, int y, int w, int h, int thick = 1)
+static void draw_box(SDL_Surface* s, int x, int y, int w, int h,
+                     Color c, int thick = 1)
 {
-    // top
-    SDL_Rect top = {x, y, w, thick};
-    SDL_RenderFillRect(r, &top);
-    // bottom
-    SDL_Rect bot = {x, y + h - thick, w, thick};
-    SDL_RenderFillRect(r, &bot);
-    // left
-    SDL_Rect lft = {x, y, thick, h};
-    SDL_RenderFillRect(r, &lft);
-    // right
-    SDL_Rect rgt = {x + w - thick, y, thick, h};
-    SDL_RenderFillRect(r, &rgt);
+    Uint32 col = map_color(s, c);
+    SDL_Rect top = {x, y, w, thick};              SDL_FillRect(s, &top, col);
+    SDL_Rect bot = {x, y + h - thick, w, thick};  SDL_FillRect(s, &bot, col);
+    SDL_Rect lft = {x, y, thick, h};              SDL_FillRect(s, &lft, col);
+    SDL_Rect rgt = {x + w - thick, y, thick, h};  SDL_FillRect(s, &rgt, col);
 }
 
-// ── game scanning ───────────────────────────────────────────────────────────
+// ── game directory utilities ─────────────────────────────────────────────────
+static std::string to_upper(const std::string& s)
+{
+    std::string r = s;
+    for (char& c : r) c = (char)toupper((unsigned char)c);
+    return r;
+}
+
+// Returns the exe/bat from launch.txt if present, otherwise "".
+static std::string find_launch_txt(const std::string& dir)
+{
+    const char* names[] = {"launch.txt", "LAUNCH.TXT", nullptr};
+    for (int i = 0; names[i]; ++i) {
+        FILE* f = fopen((dir + "/" + names[i]).c_str(), "r");
+        if (!f) continue;
+        char buf[256] = {};
+        bool ok = (fgets(buf, sizeof(buf), f) != nullptr);
+        fclose(f);
+        if (ok) {
+            std::string cmd = buf;
+            while (!cmd.empty() &&
+                   (cmd.back() == '\n' || cmd.back() == '\r' || cmd.back() == ' '))
+                cmd.pop_back();
+            if (!cmd.empty()) return cmd;
+        }
+    }
+    return "";
+}
+
+// Returns all .EXE and .BAT files in the directory, sorted alphabetically.
+static std::vector<std::string> find_all_executables(const std::string& dir)
+{
+    std::vector<std::string> result;
+    DIR* d = opendir(dir.c_str());
+    if (!d) return result;
+    struct dirent* ent;
+    while ((ent = readdir(d))) {
+        std::string name = ent->d_name;
+        if (name.size() > 4) {
+            std::string ext = to_upper(name.substr(name.size() - 4));
+            if (ext == ".EXE" || ext == ".BAT") result.push_back(name);
+        }
+    }
+    closedir(d);
+    std::sort(result.begin(), result.end());
+    return result;
+}
+
 static std::vector<std::string> scan_games()
 {
     std::vector<std::string> list;
     DIR* d = opendir("/data/roms/dos");
     if (!d) return list;
-
     struct dirent* ent;
     while ((ent = readdir(d))) {
         if (ent->d_type == DT_DIR) {
@@ -207,34 +255,221 @@ static std::vector<std::string> scan_games()
     return list;
 }
 
-static void launch_game(const std::string& game)
+// ── layout constants ─────────────────────────────────────────────────────────
+static const int W           = 400;
+static const int H           = 240;
+static const int MARGIN      = 6;
+static const int TITLE_Y     = 6;
+static const int TITLE_SCALE = 2;
+static const int TEXT_SCALE  = 2;   // 16 px tall list text
+static const int HEADER_H    = TITLE_Y + 8 * TITLE_SCALE + 8;   // = 30
+static const int LIST_TOP    = HEADER_H + 4;                     // = 34
+static const int ITEM_H      = 8 * TEXT_SCALE + 4;              // = 20
+static const int FOOTER_H    = 18;
+static const int LIST_BOT    = H - MARGIN - FOOTER_H;            // = 216
+static const int VISIBLE     = (LIST_BOT - LIST_TOP) / ITEM_H;  // = 9
+static const int LIST_X      = MARGIN + 4;
+static const int MAX_CHARS   = (W - LIST_X - MARGIN - 8 * TEXT_SCALE * 2 - 4)
+                               / (8 * TEXT_SCALE);
+
+// Dosbox config – world-readable location on the data partition
+static const char* DOSBOX_CONF = "/data/config/dosbox-staging.conf";
+
+// ── launcher ─────────────────────────────────────────────────────────────────
+// Hides dosmenu, runs dosbox, then shows dosmenu again.
+// Hiding the window lets Sway give proper focus to the dosbox window.
+static void do_launch(SDL_Window* win, SDL_Surface*& screen,
+                      const std::string& dir, const std::string& exe)
 {
+    std::string mount_cmd = "mount c " + dir;
+
+    SDL_HideWindow(win);
+
     pid_t p = fork();
     if (p == 0) {
-        execlp("dosbox-x", "dosbox-x",
-               "-conf", "/etc/dosbox/dosbox.conf",
-               ("/data/roms/dos/" + game).c_str(),
-               nullptr);
+        if (exe.empty()) {
+            execlp("dosbox", "dosbox",
+                   "-conf", DOSBOX_CONF,
+                   "-c", mount_cmd.c_str(),
+                   "-c", "c:",
+                   nullptr);
+        } else {
+            execlp("dosbox", "dosbox",
+                   "-conf", DOSBOX_CONF,
+                   "-c", mount_cmd.c_str(),
+                   "-c", "c:",
+                   "-c", exe.c_str(),
+                   nullptr);
+        }
         _exit(1);
     }
     waitpid(p, nullptr, 0);
+
+    SDL_ShowWindow(win);
+    SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);  // discard stale events
+    screen = SDL_GetWindowSurface(win);
 }
 
-// ── layout constants ────────────────────────────────────────────────────────
-static const int W = 400;
-static const int H = 320;
-static const int MARGIN       = 8;
-static const int TITLE_Y      = 10;
-static const int TITLE_SCALE  = 2;   // 16px tall title
-static const int HEADER_H     = 34;
-static const int LIST_TOP     = HEADER_H + 6;
-static const int ITEM_H       = 14;  // height per list entry
-static const int FOOTER_H     = 20;
-static const int LIST_BOT     = H - MARGIN - FOOTER_H;
-static const int VISIBLE      = (LIST_BOT - LIST_TOP) / ITEM_H;
-static const int LIST_X       = MARGIN + 6;
+// ── exe picker popup ──────────────────────────────────────────────────────────
+// Shows a modal popup when a game directory has multiple executables.
+// Returns the chosen filename, or "" if the user cancelled.
+// The special value "[DOS Prompt]" means: just mount C:, no exe.
+static std::string pick_exe(SDL_Window* win, SDL_Surface*& screen,
+                             const std::string& game,
+                             const std::vector<std::string>& exes)
+{
+    // First entry is always the DOS prompt option
+    std::vector<std::string> entries = {"[DOS Prompt]"};
+    entries.insert(entries.end(), exes.begin(), exes.end());
 
-// ── main ────────────────────────────────────────────────────────────────────
+    // Popup geometry
+    const int PW   = 300;
+    const int PH   = 190;
+    const int PX   = (W - PW) / 2;   // = 50
+    const int PY   = (H - PH) / 2;   // = 25
+    // Header: game name at PY+8 (scale 1), separator at PY+22/24
+    const int PSEP = PY + 22;
+    const int PTOP = PSEP + 6;       // list starts here
+    const int PBOT = PY + PH - 20;  // list ends here (room for footer)
+    const int PVIS = (PBOT - PTOP) / ITEM_H;  // visible items
+    // Max chars for an exe name inside the popup
+    const int PMAXC = (PW - 12 - 8 * TEXT_SCALE - 4 - 14) / (8 * TEXT_SCALE);
+
+    int sel = 0, scroll = 0;
+
+    while (true) {
+        SDL_Event e;
+        while (SDL_PollEvent(&e)) {
+            if (e.type == SDL_QUIT) return "";
+
+            if (e.type == SDL_KEYDOWN) {
+                auto k = e.key.keysym.sym;
+                if (k == SDLK_ESCAPE) return "";
+                if (k == SDLK_DOWN || k == SDLK_j)
+                    sel = std::min(sel + 1, (int)entries.size() - 1);
+                if (k == SDLK_UP || k == SDLK_k)
+                    sel = std::max(sel - 1, 0);
+                if (k == SDLK_RETURN) return entries[sel];
+                if (sel < scroll) scroll = sel;
+                if (sel >= scroll + PVIS) scroll = sel - PVIS + 1;
+            }
+
+            if (e.type == SDL_MOUSEBUTTONDOWN && e.button.button == SDL_BUTTON_LEFT) {
+                int mx = e.button.x, my = e.button.y;
+                // Click outside popup = cancel
+                if (mx < PX || mx >= PX + PW || my < PY || my >= PY + PH)
+                    return "";
+                if (my >= PTOP && my < PBOT) {
+                    int clicked = scroll + (my - PTOP) / ITEM_H;
+                    if (clicked >= 0 && clicked < (int)entries.size()) {
+                        if (clicked == sel) return entries[sel];
+                        sel = clicked;
+                        if (sel < scroll) scroll = sel;
+                        if (sel >= scroll + PVIS) scroll = sel - PVIS + 1;
+                    }
+                }
+            }
+
+            if (e.type == SDL_MOUSEWHEEL) {
+                if (e.wheel.y < 0) sel = std::min(sel + 1, (int)entries.size() - 1);
+                else if (e.wheel.y > 0) sel = std::max(sel - 1, 0);
+                if (sel < scroll) scroll = sel;
+                if (sel >= scroll + PVIS) scroll = sel - PVIS + 1;
+            }
+        }
+
+        uint32_t ticks = SDL_GetTicks();
+
+        // Dark overlay
+        SDL_FillRect(screen, NULL, map_color(screen, COL_OVERLAY));
+
+        // Popup shadow
+        fill_rect(screen, PX + 4, PY + 4, PW, PH, {0, 0, 20});
+
+        // Popup background + border
+        fill_rect(screen, PX, PY, PW, PH, COL_BG);
+        fill_rect(screen, PX + 2, PY + 2, PW - 4, 18, COL_HEADER_BG);
+        draw_box(screen, PX, PY, PW, PH, COL_BORDER, 2);
+
+        // Game name in header
+        std::string gname = game;
+        if ((int)gname.size() > (PW - 16) / 8)
+            gname = gname.substr(0, (PW - 16) / 8 - 2) + "..";
+        draw_text_centered(screen, PX + PW / 2, PY + 7, gname.c_str(), COL_TITLE, 1);
+
+        // Separator
+        draw_hline(screen, PX + 2, PX + PW - 2, PSEP,     COL_BORDER, 1);
+        draw_hline(screen, PX + 2, PX + PW - 2, PSEP + 2, COL_BORDER, 1);
+
+        // Entry list
+        int vis = std::min(PVIS, (int)entries.size());
+        for (int i = 0; i < vis; i++) {
+            int idx = scroll + i;
+            if (idx >= (int)entries.size()) break;
+            int y = PTOP + i * ITEM_H;
+
+            std::string name = entries[idx];
+            if ((int)name.size() > PMAXC) name = name.substr(0, PMAXC - 2) + "..";
+
+            Color tc = (idx == 0) ? COL_FOOTER : COL_TEXT; // [DOS Prompt] dimmed
+
+            if (idx == sel) {
+                fill_rect(screen, PX + 2, y - 1, PW - 4, ITEM_H, COL_SEL_BG);
+                if ((ticks / 400) % 2 == 0)
+                    draw_text(screen, PX + 6, y + 2, ">", COL_ARROW, TEXT_SCALE);
+                draw_text(screen, PX + 6 + 8 * TEXT_SCALE + 4, y + 2,
+                          name.c_str(), COL_TEXT_SEL, TEXT_SCALE);
+            } else {
+                draw_text(screen, PX + 6 + 8 * TEXT_SCALE + 4, y + 2,
+                          name.c_str(), tc, TEXT_SCALE);
+            }
+        }
+
+        // Scroll indicators
+        if (scroll > 0)
+            draw_text(screen, PX + PW - 14, PTOP + 2, "^", COL_ARROW, 1);
+        if (scroll + PVIS < (int)entries.size())
+            draw_text(screen, PX + PW - 14, PBOT - 10, "v", COL_ARROW, 1);
+
+        // Footer hint
+        draw_text_centered(screen, PX + PW / 2, PY + PH - 14,
+                           "Enter:Run  Esc:Cancel", COL_FOOTER, 1);
+
+        SDL_UpdateWindowSurface(win);
+        SDL_Delay(16);
+    }
+}
+
+// ── launch orchestrator ───────────────────────────────────────────────────────
+static void handle_launch(SDL_Window* win, SDL_Surface*& screen,
+                          const std::string& game)
+{
+    std::string dir = "/data/roms/dos/" + game;
+
+    // 1. Explicit launch command in launch.txt?
+    std::string exe = find_launch_txt(dir);
+    if (!exe.empty()) {
+        do_launch(win, screen, dir, exe);
+        return;
+    }
+
+    // 2. Scan for executables
+    auto all = find_all_executables(dir);
+    if (all.empty()) {
+        // No executables found – just open DOS prompt
+        do_launch(win, screen, dir, "");
+    } else if (all.size() == 1) {
+        // Only one choice – launch it directly
+        do_launch(win, screen, dir, all[0]);
+    } else {
+        // Multiple executables – let the user pick
+        std::string picked = pick_exe(win, screen, game, all);
+        if (picked.empty()) return;  // cancelled
+        do_launch(win, screen, dir, (picked == "[DOS Prompt]") ? "" : picked);
+    }
+}
+
+// ── main ─────────────────────────────────────────────────────────────────────
 int main()
 {
     if (SDL_Init(SDL_INIT_VIDEO) < 0) {
@@ -244,23 +479,25 @@ int main()
 
     SDL_Window* win = SDL_CreateWindow("DOS Games",
         SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-        W, H, SDL_WINDOW_FULLSCREEN);
+        W, H, SDL_WINDOW_FULLSCREEN_DESKTOP);
     if (!win) {
         fprintf(stderr, "SDL_CreateWindow failed: %s\n", SDL_GetError());
         SDL_Quit();
         return 1;
     }
 
-    SDL_Renderer* r = SDL_CreateRenderer(win, -1, SDL_RENDERER_SOFTWARE);
-    if (!r) {
-        fprintf(stderr, "SDL_CreateRenderer failed: %s\n", SDL_GetError());
+    SDL_ShowCursor(SDL_ENABLE);
+
+    SDL_Surface* screen = SDL_GetWindowSurface(win);
+    if (!screen) {
+        fprintf(stderr, "SDL_GetWindowSurface failed: %s\n", SDL_GetError());
         SDL_DestroyWindow(win);
         SDL_Quit();
         return 1;
     }
 
     auto games = scan_games();
-    int sel = 0;
+    int sel    = 0;
     int scroll = 0;
     uint32_t ticks = 0;
 
@@ -270,6 +507,7 @@ int main()
         while (SDL_PollEvent(&e)) {
             if (e.type == SDL_QUIT) run = false;
 
+            // ── keyboard ──
             if (e.type == SDL_KEYDOWN) {
                 auto k = e.key.keysym.sym;
 
@@ -287,13 +525,12 @@ int main()
                     } else if (k == SDLK_END) {
                         sel = (int)games.size() - 1;
                     } else if (k == SDLK_RETURN) {
-                        launch_game(games[sel]);
+                        handle_launch(win, screen, games[sel]);
                         games = scan_games();
                         if (sel >= (int)games.size())
                             sel = games.empty() ? 0 : (int)games.size() - 1;
                     }
 
-                    // keep selection visible
                     if (sel < scroll) scroll = sel;
                     if (sel >= scroll + VISIBLE) scroll = sel - VISIBLE + 1;
                 }
@@ -301,109 +538,120 @@ int main()
                 if (k == SDLK_ESCAPE || k == SDLK_q)
                     run = false;
             }
+
+            // ── mouse click ──
+            if (e.type == SDL_MOUSEBUTTONDOWN && e.button.button == SDL_BUTTON_LEFT) {
+                int my = e.button.y;
+                if (!games.empty() && my >= LIST_TOP && my < LIST_BOT) {
+                    int clicked = scroll + (my - LIST_TOP) / ITEM_H;
+                    if (clicked >= 0 && clicked < (int)games.size()) {
+                        if (clicked == sel) {
+                            handle_launch(win, screen, games[sel]);
+                            games = scan_games();
+                            if (sel >= (int)games.size())
+                                sel = games.empty() ? 0 : (int)games.size() - 1;
+                        } else {
+                            sel = clicked;
+                            if (sel < scroll) scroll = sel;
+                            if (sel >= scroll + VISIBLE) scroll = sel - VISIBLE + 1;
+                        }
+                    }
+                }
+            }
+
+            // ── mouse wheel ──
+            if (e.type == SDL_MOUSEWHEEL && !games.empty()) {
+                if (e.wheel.y < 0)
+                    sel = std::min(sel + 1, (int)games.size() - 1);
+                else if (e.wheel.y > 0)
+                    sel = std::max(sel - 1, 0);
+                if (sel < scroll) scroll = sel;
+                if (sel >= scroll + VISIBLE) scroll = sel - VISIBLE + 1;
+            }
         }
 
         ticks = SDL_GetTicks();
 
         // ── background ──
-        set_color(r, COL_BG);
-        SDL_RenderClear(r);
+        SDL_FillRect(screen, NULL, map_color(screen, COL_BG));
 
         // ── outer border (double line) ──
-        set_color(r, COL_BORDER);
-        draw_box(r, 2, 2, W - 4, H - 4, 1);
-        draw_box(r, 4, 4, W - 8, H - 8, 1);
+        draw_box(screen, 2, 2, W - 4, H - 4, COL_BORDER, 1);
+        draw_box(screen, 4, 4, W - 8, H - 8, COL_BORDER, 1);
 
-        // ── header background stripe ──
-        set_color(r, COL_HEADER_BG);
-        SDL_Rect hdr = {5, 5, W - 10, HEADER_H - 2};
-        SDL_RenderFillRect(r, &hdr);
+        // ── header stripe ──
+        fill_rect(screen, 5, 5, W - 10, HEADER_H - 2, COL_HEADER_BG);
 
         // ── title ──
-        set_color(r, COL_TITLE);
-        draw_text_centered(r, W / 2, TITLE_Y, "DOS GAMES", TITLE_SCALE);
+        draw_text_centered(screen, W / 2, TITLE_Y, "DOS GAMES",
+                           COL_TITLE, TITLE_SCALE);
 
         // ── header separator ──
-        set_color(r, COL_BORDER);
-        draw_hline(r, 4, W - 4, HEADER_H, 1);
-        draw_hline(r, 4, W - 4, HEADER_H + 2, 1);
+        draw_hline(screen, 4, W - 4, HEADER_H,     COL_BORDER, 1);
+        draw_hline(screen, 4, W - 4, HEADER_H + 2, COL_BORDER, 1);
 
         // ── game list ──
         if (games.empty()) {
-            set_color(r, COL_EMPTY);
-            draw_text_centered(r, W / 2, H / 2 - 16, "No games found", 1);
-            set_color(r, COL_FOOTER);
-            draw_text_centered(r, W / 2, H / 2 + 2,
-                               "Put games in /data/roms/dos/", 1);
+            draw_text_centered(screen, W / 2, H / 2 - 16,
+                               "No games found", COL_EMPTY, TEXT_SCALE);
+            draw_text_centered(screen, W / 2, H / 2 + 8,
+                               "/data/roms/dos/", COL_FOOTER, 1);
         } else {
-            int count = (int)games.size();
+            int count   = (int)games.size();
             int visible = std::min(VISIBLE, count);
 
             for (int i = 0; i < visible; i++) {
                 int idx = scroll + i;
                 if (idx >= count) break;
-
                 int y = LIST_TOP + i * ITEM_H;
 
-                if (idx == sel) {
-                    // selection highlight bar
-                    set_color(r, COL_SEL_BG);
-                    SDL_Rect bar = {MARGIN + 2, y - 1, W - MARGIN * 2 - 4, ITEM_H};
-                    SDL_RenderFillRect(r, &bar);
-
-                    // blinking arrow
-                    if ((ticks / 400) % 2 == 0) {
-                        set_color(r, COL_ARROW);
-                        draw_text(r, LIST_X, y + 2, ">", 1);
-                    }
-
-                    // selected text in white
-                    set_color(r, COL_TEXT_SEL);
-                } else {
-                    set_color(r, COL_TEXT);
-                }
-
-                // truncate name to fit
                 std::string name = games[idx];
-                int max_chars = (W - LIST_X - MARGIN - 30) / 8;
-                if ((int)name.size() > max_chars)
-                    name = name.substr(0, max_chars - 2) + "..";
+                if ((int)name.size() > MAX_CHARS)
+                    name = name.substr(0, MAX_CHARS - 2) + "..";
 
-                draw_text(r, LIST_X + 14, y + 2, name.c_str(), 1);
+                if (idx == sel) {
+                    fill_rect(screen, MARGIN + 2, y - 1,
+                              W - MARGIN * 2 - 4, ITEM_H, COL_SEL_BG);
+                    if ((ticks / 400) % 2 == 0)
+                        draw_text(screen, LIST_X, y + 2, ">",
+                                  COL_ARROW, TEXT_SCALE);
+                    draw_text(screen, LIST_X + 8 * TEXT_SCALE + 4, y + 2,
+                              name.c_str(), COL_TEXT_SEL, TEXT_SCALE);
+                } else {
+                    draw_text(screen, LIST_X + 8 * TEXT_SCALE + 4, y + 2,
+                              name.c_str(), COL_TEXT, TEXT_SCALE);
+                }
             }
 
-            // ── scroll indicators ──
-            if (scroll > 0) {
-                set_color(r, COL_ARROW);
-                draw_text_centered(r, W / 2, LIST_TOP - 10, "---", 1);
-            }
-            if (scroll + VISIBLE < count) {
-                set_color(r, COL_ARROW);
-                draw_text_centered(r, W / 2, LIST_BOT + 1, "---", 1);
-            }
+            // Scroll indicators (small, right edge)
+            if (scroll > 0)
+                draw_text(screen, W - MARGIN - 10, LIST_TOP + 2,
+                          "^", COL_ARROW, 1);
+            if (scroll + VISIBLE < count)
+                draw_text(screen, W - MARGIN - 10, LIST_BOT - 10,
+                          "v", COL_ARROW, 1);
 
-            // ── item counter ──
+            // Item counter
             char counter[32];
             snprintf(counter, sizeof(counter), "%d/%d", sel + 1, count);
-            set_color(r, COL_FOOTER);
-            draw_text(r, W - MARGIN - text_width(counter) - 6,
-                      H - FOOTER_H + 4, counter, 1);
+            draw_text(screen,
+                      W - MARGIN - text_width(counter) - 6,
+                      H - FOOTER_H + 4,
+                      counter, COL_FOOTER, 1);
         }
 
         // ── footer separator ──
-        set_color(r, COL_BORDER);
-        draw_hline(r, 4, W - 4, H - MARGIN - FOOTER_H - 2, 1);
+        draw_hline(screen, 4, W - 4, H - MARGIN - FOOTER_H - 2,
+                   COL_BORDER, 1);
 
-        // ── footer key hints ──
-        set_color(r, COL_FOOTER);
-        draw_text(r, MARGIN + 6, H - FOOTER_H + 4,
-                  "Up/Dn:Move  Enter:Play  Esc:Quit", 1);
+        // ── footer hints ──
+        draw_text(screen, MARGIN + 6, H - FOOTER_H + 4,
+                  "Arrows:Move  Enter/Click:Play  Esc:Quit", COL_FOOTER, 1);
 
-        SDL_RenderPresent(r);
+        SDL_UpdateWindowSurface(win);
         SDL_Delay(16);
     }
 
-    SDL_DestroyRenderer(r);
     SDL_DestroyWindow(win);
     SDL_Quit();
     return 0;
