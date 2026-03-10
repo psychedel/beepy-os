@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Andrey Pahomov <pahomov.and@gmail.com>
+Date: Sat, 07 Mar 2026 00:00:00 +0000
+Subject: [PATCH] Remove fluid_synth_set_portamento_time_mode call
+
+fluid_synth_set_portamento_time_mode() was added to FluidSynth after
+the v2.5.3 release (upstream PR #1656, merged Oct 2025). The version
+packaged in meta-openembedded (2.3.4) does not have this API, causing
+a build failure.
+
+Remove the call for now. Portamento will use FluidSynth's default
+behaviour instead of the Roland SC-55 concave curve.
+
+Upstream-Status: Inappropriate [older FluidSynth version in sysroot]
+
+---
+ src/midi/fluidsynth.cpp | 8 --------
+ 1 file changed, 8 deletions(-)
+
+diff --git a/src/midi/fluidsynth.cpp b/src/midi/fluidsynth.cpp
+index 1000000..2000000 100644
+--- a/src/midi/fluidsynth.cpp
++++ b/src/midi/fluidsynth.cpp
+@@ -661,12 +661,4 @@
+ 		fluid_synth_set_interp_method(fluid_synth.get(), FxGroup, FLUID_INTERP_HIGHEST);
+
+-		// Always use XG/GS mode which emulates the concave curve specific to
+-		// the Roland Sound Canvas family of sound modules. In this mode the
+-		// portamento time is 7 bits wide, using only CC5, and the concave curve
+-		// ranges from 0s to 480s. The curve was reverse engineered from a
+-		// Roland SC-55 v1.21 hardware unit.
+-		fluid_synth_set_portamento_time_mode(fluid_synth.get(),
+-		                                     FLUID_PORTAMENTO_TIME_MODE_XG_GS);
+-
+ 		SetChorus();
+ 		SetReverb();

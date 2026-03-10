@@ -1,0 +1,99 @@
+From 1a17081fabb705de4dbdd29d4e0b75d1b687ba63 Mon Sep 17 00:00:00 2001
+From: Andrey Pahomov <pahomov.and@gmail.com>
+Date: Tue, 17 Feb 2026 21:57:31 +0000
+Subject: [PATCH] Fix CMake build for Yocto cross-compilation
+
+- Use pkg_check_modules for SDL2_image and FluidSynth (CONFIG mode
+  broken in cross-build sysroot)
+- Add global SDL2/SDL2_image include directories for all targets
+- Make MT32Emu find_package conditional on OPT_MT32EMU
+- Use regular zlib instead of zlib-ng for ZMBV codec
+- Fix C_SYSTEM_ZLIB_NG check to test value instead of definedness
+
+Upstream-Status: Pending
+
+---
+ CMakeLists.txt               | 12 ++++++++----
+ src/dos/CMakeLists.txt       |  2 +-
+ src/libs/zmbv/CMakeLists.txt |  2 +-
+ src/libs/zmbv/zmbv.h         |  2 +-
+ src/midi/CMakeLists.txt      |  5 +++--
+ 5 files changed, 14 insertions(+), 9 deletions(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 8fb2b00..fd74c57 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -427,12 +427,16 @@ set(CMAKE_BUILD_WITH_INSTALL_RPATH ON)
+ # Find common external dependencies
+ find_package(PkgConfig REQUIRED)
+ find_package(SDL2 CONFIG REQUIRED)
+-find_package(SDL2_image CONFIG REQUIRED)
++include_directories(${SDL2_INCLUDE_DIRS})
++pkg_check_modules(SDL2_IMAGE REQUIRED SDL2_image)
++include_directories(${SDL2_IMAGE_INCLUDE_DIRS})
+ find_package(iir REQUIRED)
+ find_package(PNG REQUIRED)
+ find_package(OpenGL REQUIRED)
+-find_package(MT32Emu REQUIRED)
+-find_package(FluidSynth REQUIRED CONFIG)
++if (OPT_MT32EMU)
++  find_package(MT32Emu REQUIRED)
++endif()
++pkg_check_modules(FLUIDSYNTH REQUIRED fluidsynth)
+ if (C_ALSA)
+   find_package(ALSA REQUIRED)
+ endif()
+diff --git a/src/dos/CMakeLists.txt b/src/dos/CMakeLists.txt
+index 512fd28..16a29d3 100644
+--- a/src/dos/CMakeLists.txt
++++ b/src/dos/CMakeLists.txt
+@@ -62,5 +62,5 @@ target_sources(libdosboxcommon PRIVATE
+ target_sources(dosbox PRIVATE dos_files.cpp)
+
+ target_link_libraries(libdosboxcommon PRIVATE
+-  $<IF:$<TARGET_EXISTS:SDL2_image::SDL2_image>,SDL2_image::SDL2_image,SDL2_image::SDL2_image-static>
++  ${SDL2_IMAGE_LIBRARIES}
+ )
+diff --git a/src/libs/zmbv/CMakeLists.txt b/src/libs/zmbv/CMakeLists.txt
+index f3fce37..7722a4b 100644
+--- a/src/libs/zmbv/CMakeLists.txt
++++ b/src/libs/zmbv/CMakeLists.txt
+@@ -1,6 +1,6 @@
+ add_library(zmbv STATIC zmbv.cpp)
+
+-pkg_check_modules(ZLIB_NG REQUIRED IMPORTED_TARGET zlib-ng)
++pkg_check_modules(ZLIB_NG REQUIRED IMPORTED_TARGET zlib)
+
+ target_include_directories(zmbv PUBLIC ..)
+ target_link_libraries(zmbv PRIVATE PkgConfig::ZLIB_NG)
+diff --git a/src/libs/zmbv/zmbv.h b/src/libs/zmbv/zmbv.h
+index 1389533..8cb4233 100644
+--- a/src/libs/zmbv/zmbv.h
++++ b/src/libs/zmbv/zmbv.h
+@@ -9,7 +9,7 @@
+
+ #include "dosbox_config.h"
+
+-#if defined(C_SYSTEM_ZLIB_NG)
++#if C_SYSTEM_ZLIB_NG
+ #include <zlib-ng.h>
+ #define deflateInit2 zng_deflateInit2
+ #define deflateReset zng_deflateReset
+diff --git a/src/midi/CMakeLists.txt b/src/midi/CMakeLists.txt
+index 9419e4f..f26faf3 100644
+--- a/src/midi/CMakeLists.txt
++++ b/src/midi/CMakeLists.txt
+@@ -12,8 +12,9 @@ target_sources(libdosboxcommon PRIVATE
+
+ target_link_libraries(libdosboxcommon PRIVATE
+   $<IF:$<BOOL:${C_MT32EMU}>,MT32Emu::mt32emu,>
+-  FluidSynth::libfluidsynth
++  ${FLUIDSYNTH_LIBRARIES}
+ )
++target_include_directories(libdosboxcommon PRIVATE ${FLUIDSYNTH_INCLUDE_DIRS})
+
+ if (C_ALSA)
+   target_link_libraries(libdosboxcommon PRIVATE ALSA::ALSA)
+--
+2.43.0
