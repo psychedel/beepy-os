@@ -110,7 +110,9 @@ add_layer meta-multimedia    $ROOT_DIR/layers/meta-openembedded/meta-multimedia
 add_layer meta-networking    $ROOT_DIR/layers/meta-openembedded/meta-networking
 add_layer meta-wayland       $ROOT_DIR/layers/meta-wayland
 add_layer meta-webkit        $ROOT_DIR/layers/meta-webkit
+add_layer meta-security      $ROOT_DIR/layers/meta-security
 add_layer beepy              $ROOT_DIR/layers/meta-beepy-os
+add_layer meta-beepy-security $ROOT_DIR/layers/meta-beepy-security
 
 
 # ------------------
@@ -142,6 +144,10 @@ set_conf_var() {
 
 set_conf_var MACHINE "$MACHINE"
 set_conf_var DISTRO  "$DISTRO"
+set_conf_var BB_GENERATE_MIRROR_TARBALLS "1"
+set_conf_var BB_FETCH_PREMIRRORONLY "0"
+set_conf_var CONNECTIVITY_CHECK_URIS ""
+#set_conf_var BB_NO_NETWORK "1"
 
 grep ^MACHINE $CONF_FILE
 
@@ -174,6 +180,16 @@ bitbake-layers show-layers
 #bitbake -c clean base-files
 #bitbake -c fetch base-files
 
+#bitbake bettercap -c cleanall
+
+
+#bash
+#echo  "Exit debug"
+#bitbake -c fetchall world
+#bitbake -c fetchall beepy-image-gui
+#bitbake "$IMAGE" --runall=fetch
+#exit 0
+
 
 
 # ------------------
@@ -204,9 +220,27 @@ msg "Building image: $IMAGE"
 
 #bitbake packagegroup-beepy-gui foot networkmanager -c 
 #bitbake -c clean packagegroup-beepy
+
+#bitbake jdi-drm-rpi -c cleanall
+#bitbake kismet -c cleanall
+#bitbake beepy-monitor-mode -c cleanall
+#bitbake bettercap -c cleanall
+
+#bitbake nexutil -c cleansstate 
+#bitbake -c cleansstate linux-raspberrypi
+#bitbake linux-raspberrypi
+
+#bitbake -c cleansstate linux-raspberrypi && bitbake linux-raspberrypi && bitbake beepy-image-gui
+#bitbake virtual/kernel -c cleansstate && bitbake beepy-image-minimal
+#bitbake beepy-image-minimal
+
+#bitbake "$IMAGE" -c cleansstate
 bitbake "$IMAGE"
+#bitbake beepy-image-gui --runall=fetch
+#bitbake "$IMAGE" --runall=fetch
 
 
+#bitbake -c compile -f bettercap
 
 
 
@@ -220,6 +254,18 @@ bitbake "$IMAGE"
 #bitbake -e wpa-supplicant | grep PACKAGECONFIG=
 
 
+#bitbake -c clean dosbox-staging
+#bitbake dosbox-staging
+
+
+#bitbake -c cleanall data-grow
+#bitbake data-grow
+
+#bitbake -c cleanall dosbox-staging
+#bitbake dosbox-staging
+
+#bitbake -c cleanall dosbox
+#bitbake dosbox
 
 #bitbake dosbox-x
 
