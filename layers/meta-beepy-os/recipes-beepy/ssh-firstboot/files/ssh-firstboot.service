@@ -1,0 +1,11 @@
+[Unit]
+Description=First boot SSH key injection
+After=network.target dropbear.service
+ConditionPathExists=!/root/.ssh/authorized_keys
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ssh-firstboot.sh
+
+[Install]
+WantedBy=multi-user.target
