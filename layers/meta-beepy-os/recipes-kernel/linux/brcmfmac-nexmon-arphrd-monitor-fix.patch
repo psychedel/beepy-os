@@ -1,0 +1,24 @@
+From: beepy-os nexmon fix
+Subject: brcmfmac: set ARPHRD_IEEE80211_RADIOTAP when switching wlan0 to monitor type
+Upstream-Status: Inappropriate [nexmon-specific out-of-tree patch]
+
+When "iw dev wlan0 set type monitor" is called, brcmf_cfg80211_change_iface
+sets infra=1 (NEXMON_MON_IF path) but does not change ndev->type.
+Nexmon firmware delivers all captured frames via ifidx=0 (wlan0), so wlan0
+must have ARPHRD_IEEE80211_RADIOTAP for:
+  1. tcpdump to report link-type IEEE802_11_RADIO (not EN10MB)
+  2. brcmf_netdev_open to know it should keep carrier on (no link event in monitor mode)
+
+Without this fix the ARPHRD check in brcmf_netdev_open defaults to managed
+mode behaviour: netif_carrier_off() is called and TX injection never works.
+
+--- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/cfg80211.c
++++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/cfg80211.c
+@@ -1010,6 +1010,7 @@
+ 	case NL80211_IFTYPE_MONITOR:
+ #ifdef NEXMON_MON_IF
+ 		infra = 1;
++		ndev->type = ARPHRD_IEEE80211_RADIOTAP;
+ 		break;
+ #endif
+ 	case NL80211_IFTYPE_WDS:

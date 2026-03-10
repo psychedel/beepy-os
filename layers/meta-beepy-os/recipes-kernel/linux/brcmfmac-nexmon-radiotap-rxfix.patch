@@ -1,0 +1,115 @@
+From: beepy-os <beepy-os@localhost>
+Subject: [PATCH] brcmfmac: prepend minimal radiotap header for nexmon BCM43430 RX frames
+
+Nexmon firmware on BCM43430A1 delivers raw 802.11 frames WITHOUT any
+radiotap header.  The frame starts directly with the 802.11 Frame
+Control byte (e.g. 0x80 for Beacon), so skb->data[0] != 0.
+
+Because brcmfmac-nexmon-arphrd-monitor-fix sets ndev->type to
+ARPHRD_IEEE80211_RADIOTAP, libpcap and tools such as aireplay-ng,
+aircrack-ng and bettercap expect a radiotap header at the start of
+every frame.  Without it they fail:
+
+  - tcpdump:      prints [|802.11_radio] for every frame
+  - aireplay-ng:  "No Answer" on injection test, cannot receive beacons
+  - aircrack-ng:  reads ~3% of packets, shows scrambled BSSIDs
+  - bettercap:    never detects associated clients, wifi.deauth always fails
+
+Root cause: eth_type_trans() in brcmf_rx_hdrpull() calls
+skb_reset_mac_header() BEFORE pulling ETH_HLEN (14) bytes.  So
+skb->mac_header is left pointing at byte 0 of the raw 802.11 frame
+(the Frame Control byte, e.g. 0x80 for a Beacon).  AF_PACKET sockets
+used by libpcap read from skb->mac_header, not skb->data.  Simply
+pushing 8 bytes onto skb->data does not update mac_header, so the
+prepended radiotap header is invisible to userspace tools.
+
+Fix: in brcmf_nexmon_fix_radiotap(), first push back the ETH_HLEN
+bytes that eth_type_trans() pulled so skb->data[0] is byte 0 of the
+802.11 frame, then prepend a minimal 8-byte radiotap header and call
+skb_reset_mac_header() so AF_PACKET sockets see our radiotap at offset 0.
+
+Called from brcmf_netif_rx() when ndev->type == ARPHRD_IEEE80211_RADIOTAP.
+
+Context note: this patch applies after brcmfmac-nexmon-monitor-6.6.patch
+which inserts nexmon_nl_ioctl_handler() between the rxpwr struct and
+char *brcmf_ifname().  Hunk 1 uses the end of that nexmon function as
+context so git can locate the insertion point.
+
+Upstream-Status: Inappropriate [nexmon-specific workaround for BCM43430A1]
+Signed-off-by: beepy-os <beepy-os@localhost>
+
+--- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/core.c
++++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/core.c
+@@ -149,6 +149,58 @@
+ 	brcmf_err("NEXMON: %s: Exit\n", __FUNCTION__);
+ }
+ 
++/**
++ * brcmf_nexmon_fix_radiotap - fix nexmon BCM43430 RX radiotap framing
++ * @skb: socket buffer, skb->data is 14 bytes past 802.11 frame start
++ *
++ * eth_type_trans() in brcmf_rx_hdrpull() pulls ETH_HLEN (14) bytes from
++ * skb->data and saves the original skb->data as skb->mac_header.  For
++ * nexmon BCM43430A1 monitor frames the skb contains a raw 802.11 frame
++ * (no radiotap header), so skb->mac_header ends up pointing at the 802.11
++ * Frame Control byte (e.g. 0x80 for Beacon) rather than a radiotap header.
++ * AF_PACKET sockets (tcpdump, aireplay-ng) read from skb->mac_header, so
++ * they see the raw 802.11 frame and report "[|802.11_radio]".
++ *
++ * Fix: push back the 14 bytes that eth_type_trans pulled so skb->data[0]
++ * is byte 0 of the 802.11 frame, prepend a minimal 8-byte radiotap header,
++ * and call skb_reset_mac_header() so AF_PACKET reads the radiotap at offset 0.
++ *
++ * Only called when ndev->type == ARPHRD_IEEE80211_RADIOTAP.
++ */
++static bool brcmf_nexmon_fix_radiotap(struct sk_buff *skb)
++{
++	/* minimal valid radiotap: version=0, pad=0, len=8, present=0 */
++	static const u8 min_rt[8] = { 0x00, 0x00, 0x08, 0x00,
++				      0x00, 0x00, 0x00, 0x00 };
++
++	if (unlikely(skb->len < 1))
++		return false;
++
++	/*
++	 * eth_type_trans() pulled ETH_HLEN bytes from skb->data and set
++	 * skb->mac_header to byte 0 of the 802.11 frame.  Push those bytes
++	 * back so skb->data[0] is the 802.11 Frame Control byte.
++	 */
++	skb_push(skb, ETH_HLEN);
++
++	if (skb->data[0] != 0) {
++		/* version != 0: raw 802.11 frame, no radiotap header */
++		if (unlikely(skb_headroom(skb) < 8) &&
++		    pskb_expand_head(skb, 8, 0, GFP_ATOMIC)) {
++			skb_pull(skb, ETH_HLEN);
++			return false;
++		}
++		skb_push(skb, 8);
++		memcpy(skb->data, min_rt, 8);
++		skb_reset_mac_header(skb);
++		return true;
++	}
++
++	/* version == 0: radiotap header present; fix mac_header only */
++	skb_reset_mac_header(skb);
++	return false;
++}
++
+ char *brcmf_ifname(struct brcmf_if *ifp)
+ {
+ 	if (!ifp)
+@@ -205,6 +258,13 @@ void brcmf_netif_rx(struct brcmf_if *ifp, struct sk_buff *skb)
+ 	if (skb->pkt_type == PACKET_MULTICAST)
+ 		ifp->ndev->stats.multicast++;
+ 
++	/* Fix nexmon BCM43430 RX frames: push back ETH_HLEN bytes that
++	 * eth_type_trans() pulled, prepend minimal radiotap header, and
++	 * reset mac_header so AF_PACKET/libpcap sees the radiotap at offset 0.
++	 */
++	if (ifp->ndev->type == ARPHRD_IEEE80211_RADIOTAP)
++		brcmf_nexmon_fix_radiotap(skb);
++
+ 	if (!(ifp->ndev->flags & IFF_UP)) {
+ 		brcmu_pkt_buf_free_skb(skb);
+ 		return;

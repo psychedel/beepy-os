@@ -1,0 +1,38 @@
+From: beepy-os <beepy-os@localhost>
+Subject: [PATCH] brcmfmac: unblock TX queue in netdev_open for nexmon monitor mode
+
+brcmf_netdev_stop() calls brcmf_net_setcarrier(ifp, false), which
+calls brcmf_txflowblock_if(ifp, BRCMF_NETIF_STOP_REASON_DISCONNECTED, true)
+and then netif_stop_queue(). The DISCONNECTED stop-reason bit is set in
+ifp->netif_stop.
+
+brcmf_netdev_open() never clears this flag for monitor-mode interfaces.
+In normal managed mode it is cleared later by brcmf_link_up() when the
+firmware sends a BRCMF_E_LINK event. In nexmon monitor mode there is no
+association so no link event ever arrives, ifp->netif_stop stays non-zero,
+and netif_wake_queue() is never called. The kernel qdisc therefore never
+calls ndo_start_xmit, leaving tx_packets and tx_dropped both at 0 after
+aireplay-ng sends frames.
+
+Fix: after brcmf_cfg80211_up() in brcmf_netdev_open(), detect the nexmon
+monitor type (ARPHRD_IEEE80211_RADIOTAP) and call brcmf_net_setcarrier(ifp,
+true) instead of netif_carrier_off(). brcmf_net_setcarrier(true) clears
+BRCMF_NETIF_STOP_REASON_DISCONNECTED, calls netif_wake_queue() when all
+stop reasons are cleared, and sets netif_carrier_on() -- all in one call.
+
+Upstream-Status: Inappropriate [nexmon-specific workaround for BCM43430A1]
+Signed-off-by: beepy-os <beepy-os@localhost>
+
+--- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/core.c
++++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/core.c
+@@ -618,6 +618,9 @@
+ 	}
+
+ 	/* Clear, carrier, set when connected or AP mode. */
+-	netif_carrier_off(ndev);
++	if (ndev->type == ARPHRD_IEEE80211_RADIOTAP)
++		brcmf_net_setcarrier(ifp, true);
++	else
++		netif_carrier_off(ndev);
+ 	return 0;
+ }
