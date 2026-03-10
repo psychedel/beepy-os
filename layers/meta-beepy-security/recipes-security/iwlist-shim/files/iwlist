@@ -1,0 +1,58 @@
+#!/bin/sh
+# iwlist shim — wraps 'iw' to provide the channel/frequency output
+# that bettercap's wifi module expects when enumerating interfaces.
+#
+# Supported calls:
+#   iwlist <iface> channel
+#   iwlist <iface> freq
+#   iwlist <iface> frequency
+# All other subcommands return an empty response (not an error).
+
+IFACE="${1:-wlan0}"
+CMD="${2:-}"
+
+case "$CMD" in
+    channel|freq|frequency)
+        # Try to get the phy name from iw
+        PHY=$(iw dev "$IFACE" info 2>/dev/null | awk '/wiphy/{print "phy" $2}')
+
+        # Collect available channels from phy info
+        LINES=""
+        if [ -n "$PHY" ]; then
+            LINES=$(iw phy "$PHY" info 2>/dev/null \
+                | awk '/\* [0-9]+ MHz \[/ {
+                    freq = $2
+                    ch   = $3; gsub(/[\[\]]/, "", ch)
+                    if (ch+0 > 0)
+                        printf "          Channel %02d : %d.%03d GHz\n",
+                            ch, freq/1000, freq%1000
+                }')
+        fi
+
+        # Fall back to standard 2.4 GHz channels if iw gives nothing
+        if [ -z "$LINES" ]; then
+            LINES=$(awk 'BEGIN {
+                split("2412 2417 2422 2427 2432 2437 2442 2447 2452 2457 2462", f)
+                for (i=1; i<=11; i++)
+                    printf "          Channel %02d : %d.%03d GHz\n",
+                        i, f[i]/1000, f[i]%1000
+            }')
+        fi
+
+        COUNT=$(echo "$LINES" | grep -c 'Channel')
+        echo "${IFACE}  ${COUNT} channels in total; available frequencies :"
+        echo "$LINES"
+
+        # Report current channel if interface is up
+        CURRCHAN=$(iw dev "$IFACE" info 2>/dev/null | awk '/channel/{print $2}')
+        CURRFREQ=$(iw dev "$IFACE" info 2>/dev/null | awk '/channel/{print $3}' | tr -d '()')
+        if [ -n "$CURRCHAN" ]; then
+            printf "          Current Frequency:%s MHz (Channel %s)\n" \
+                "$CURRFREQ" "$CURRCHAN"
+        fi
+        ;;
+    *)
+        # Unrecognised subcommand — return a benign empty response
+        echo "${IFACE}  No scan results"
+        ;;
+esac

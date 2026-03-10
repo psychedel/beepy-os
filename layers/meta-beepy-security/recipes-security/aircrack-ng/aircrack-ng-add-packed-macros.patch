@@ -1,0 +1,32 @@
+From 9b1cc64aaf464ea41e8782ba0ab7b6a92752a77b Mon Sep 17 00:00:00 2001
+Subject: [PATCH] radiotap: define __packed/__aligned macros if missing
+Upstream-Status: Pending
+
+The radiotap header uses helper macros such as `__packed`, but garbled
+toolchains may not provide them, and GCC 14 treats the bare identifier
+as a global symbol, causing “multiple definition of `__packed`” when
+linking.  Provide fallback attribute macros locally.
+
+Signed-off-by: Codex Assistant <codex@example.com>
+
+diff --git a/lib/radiotap/radiotap.h b/lib/radiotap/radiotap.h
+index b20d77f..c2c5e87 100644
+--- a/lib/radiotap/radiotap.h
++++ b/lib/radiotap/radiotap.h
+@@ -17,6 +17,16 @@
+ #ifndef __RADIOTAP_H
+ #define __RADIOTAP_H
+ 
++#ifndef __aligned
++#define __aligned(x)    __attribute__((__aligned__(x)))
++#endif
++#ifndef __packed
++#define __packed        __attribute__((__packed__))
++#endif
++#ifndef __section
++#define __section(x)    __attribute__((__section__(x)))
++#endif
++
+ #if defined(__APPLE__)
+ #include <libkern/OSByteOrder.h>
+ #define bswap_16 OSSwapInt16
