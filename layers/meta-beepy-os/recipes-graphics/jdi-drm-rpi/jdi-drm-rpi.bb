@@ -21,7 +21,7 @@ SRC_URI = "\
 "
 
 
-#SRCREV = "1e05913378873767e63ec3ed4e9e02bef9931118"
+#SRCREV = "a6e12e7323eff634997091aeb82763b11da0d52e"
 SRCREV = "${AUTOREV}"
 
 S = "${WORKDIR}/git/raspberry-src"
