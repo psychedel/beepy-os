@@ -3,16 +3,6 @@ LICENSE = "MIT"
 
 inherit packagegroup
 
-# TODO
-# aircrack-ng
-# kernel-module-mt76-usb 
-# kernel-module-usbnet
-# kernel-module-r8152
-
-#    kernel-module-mt76-usb
-#    kernel-module-mt76
-#    kernel-module-cdc-ether
-
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 
 RDEPENDS:${PN} = "\
@@ -24,4 +14,26 @@ RDEPENDS:${PN} = "\
     ethtool \
     wireless-regdb \
     linux-firmware \
+    dropbear \
+    beepy-monitor-mode \
+    kismet \
+    bettercap \
+    wifite \
+    \
+    tcpdump \
+    mtr \
+    traceroute \
+    netcat-openbsd \
+    nmap \
+    fping \
+    socat \
+    iftop \
+    iperf3 \
+    bmon \
+    netsniff-ng \
+    curl \
+    wget \
+    net-tools \
+    bind-utils \
+    iputils \
 "
