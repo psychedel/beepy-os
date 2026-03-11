@@ -5,6 +5,8 @@ SRC_URI:append = " \
     file://beepy-overlay.service \
     file://fstab \
     file://00-prompt.sh \
+    file://10-welcome.sh \
+    file://cheatsheet.md \
 "
 
 #do_install:append:colorberry-rpi() {
@@ -35,4 +37,7 @@ do_install:append() {
 
     install -d ${D}${sysconfdir}/profile.d
     install -m 0644 ${UNPACKDIR}/00-prompt.sh ${D}${sysconfdir}/profile.d/00-prompt.sh
+    install -m 0755 ${UNPACKDIR}/10-welcome.sh ${D}${sysconfdir}/profile.d/10-welcome.sh
+
+    install -m 0644 ${UNPACKDIR}/cheatsheet.md ${D}${sysconfdir}/cheatsheet.md
 }
