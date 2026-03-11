@@ -10,6 +10,15 @@ DEV=${DISK}p${PART}
 if ! partx -s -n $PART $DISK > /dev/null 2>&1; then
     echo "Creating /data partition (partition $PART)"
     echo ",,0c" | sfdisk --no-reread -a $DISK
+    # Grow to fill disk and set type before reboot
+    echo ", +" | sfdisk --no-reread -N $PART $DISK
+    echo "$PART: type=7" | sfdisk --no-reread --part-type $DISK $PART || true
+    # Reboot so the kernel reads the fresh partition table cleanly.
+    # data-grow-done is NOT touched here, so the service runs again on next boot
+    # to format/mount the now-visible partition.
+    echo "Partition table updated — rebooting to apply..."
+    systemctl reboot
+    exit 0
 fi
 
 # Grow partition to fill remaining disk space using sfdisk
