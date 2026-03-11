@@ -21,6 +21,16 @@ partx -u -n $PART $DISK || true
 # Wait for udev to settle so blkid sees up-to-date partition content
 udevadm settle || true
 
+# Wait for the device node to appear (partx/udev may be async)
+for i in $(seq 1 10); do
+    [ -b "$DEV" ] && break
+    sleep 1
+done
+if [ ! -b "$DEV" ]; then
+    echo "ERROR: $DEV did not appear after 10s" >&2
+    exit 1
+fi
+
 # Format only if no existing exFAT filesystem (preserves data from previous firmware)
 if blkid "$DEV" | grep -q 'TYPE="exfat"'; then
     mount /data
