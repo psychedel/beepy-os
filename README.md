@@ -1,5 +1,7 @@
 # beepy-os
 
+![Beepy OS](docs/img/1.jpeg)
+
 Yocto-based Linux OS for the [Colorberry / Beepy](https://github.com/hyphenlee/colorberry) device — a Raspberry Pi Zero 2W with a BlackBerry keyboard and e-ink display. Provides a minimal console image and a GUI image (Sway/Wayland) with networking and security tools.
 
 ## Build
