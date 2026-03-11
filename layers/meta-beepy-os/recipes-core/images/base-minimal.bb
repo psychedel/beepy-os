@@ -7,6 +7,7 @@ IMAGE_FSTYPES = "wic"
 
 WKS_FILE = "beepy-sdimage.wks"
 WKS_FILES_PATH = "${LAYERDIR}/wic"
+WIC_CREATE_EXTRA_ARGS += "--no-fstab-update"
 #do_image_wic[depends] += "beepy-data-image:do_image_complete"
 
 # openssl passwd -6

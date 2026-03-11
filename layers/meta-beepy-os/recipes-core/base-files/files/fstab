@@ -1,2 +1,2 @@
 LABEL=rootfsA  /      ext4  defaults,noatime  0  1
-LABEL=data     /data  ext4  defaults,noatime  0  2
+LABEL=data     /data  exfat  exec,uid=1000,gid=1000,fmask=0022,dmask=0022,noatime,nofail  0  0

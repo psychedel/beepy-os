@@ -6,18 +6,30 @@ DISK=/dev/mmcblk0
 PART=3
 DEV=${DISK}p${PART}
 
+# Create partition if it doesn't exist yet (first flash — image no longer includes /data)
+if ! partx -s -n $PART $DISK > /dev/null 2>&1; then
+    echo "Creating /data partition (partition $PART)"
+    echo ",,0c" | sfdisk --no-reread -a $DISK
+fi
+
 # Grow partition to fill remaining disk space using sfdisk
 echo ", +" | sfdisk --no-reread -N $PART $DISK
+# Set partition type to 07 (HPFS/NTFS/exFAT) for Windows compatibility
+echo "$PART: type=7" | sfdisk --no-reread --part-type $DISK $PART || true
 # Update kernel's view of the partition size (may fail if already correct)
 partx -u -n $PART $DISK || true
+# Wait for udev to settle so blkid sees up-to-date partition content
+udevadm settle || true
 
-resize2fs $DEV
+# Format only if no existing exFAT filesystem (preserves data from previous firmware)
+if blkid "$DEV" | grep -q 'TYPE="exfat"'; then
+    mount /data
+else
+    mkfs.exfat -L data $DEV
+    mount /data
+fi
 
-touch /data/.grown
-
-# Create standard subdirectories
 mkdir -p /data/roms/dos
 mkdir -p /data/config
 
-# Set ownership to beepy user
-chown -R beepy:beepy /data
+touch /var/lib/data-grow-done

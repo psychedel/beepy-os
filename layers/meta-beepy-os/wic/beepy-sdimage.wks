@@ -2,10 +2,11 @@
 
 part /boot  --source bootimg-partition --ondisk mmcblk0 --fstype=vfat --label boot  --active --align 4 --size 256
 
-part /      --source rootfs            --ondisk mmcblk0 --fstype=ext4 --label rootfsA --align 4 --fixed-size 3072
+part /      --source rootfs            --ondisk mmcblk0 --fstype=ext4 --label rootfsA --align 4 --fixed-size 3380
 
 #part /alt   --source rootfs            --ondisk mmcblk0 --fstype=ext4 --label rootfsB --align 4 --fixed-size 3072
 
-part /data  --ondisk mmcblk0           --fstype=ext4 --label data     --align 4 --fixed-size 1024
+# /data partition is NOT included in the image — managed entirely by data-grow.sh at first boot.
+# This ensures dd-flashing the full wic image never overwrites user data.
 
 bootloader --ptable msdos

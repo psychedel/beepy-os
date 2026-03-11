@@ -29,6 +29,7 @@ RDEPENDS:${PN} = "\
     rsync \
     procps \
     util-linux \
+    exfatprogs \
 "
 
  
