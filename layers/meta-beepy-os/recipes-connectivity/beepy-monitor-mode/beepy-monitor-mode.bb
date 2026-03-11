@@ -20,7 +20,13 @@ SRC_URI = " \
     file://brcmfmac43430-sdio.txt \
     file://LICENSE.txt \
     file://monitor-mode.sh \
+    file://beepy-wifi-restore.service \
 "
+
+inherit systemd
+
+SYSTEMD_SERVICE:${PN} = "beepy-wifi-restore.service"
+SYSTEMD_AUTO_ENABLE:${PN} = "enable"
 
 PV = "1.0"
 S  = "${WORKDIR}/sources-unpack"
@@ -46,6 +52,11 @@ do_install() {
     install -d ${D}${bindir}
     install -m 0755 ${S}/monitor-mode.sh \
         ${D}${bindir}/monitor-mode.sh
+
+    # Install early-boot restore service
+    install -d ${D}${systemd_system_unitdir}
+    install -m 0644 ${S}/beepy-wifi-restore.service \
+        ${D}${systemd_system_unitdir}/beepy-wifi-restore.service
 }
 
 # Runtime dependencies:
@@ -56,4 +67,5 @@ RDEPENDS:${PN} = "iw kmod nexutil"
 FILES:${PN} = " \
     /usr/share/nexmon \
     ${bindir}/monitor-mode.sh \
+    ${systemd_system_unitdir}/beepy-wifi-restore.service \
 "

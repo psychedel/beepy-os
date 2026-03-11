@@ -1,0 +1,13 @@
+[Unit]
+Description=Restore WiFi firmware to stock if monitor mode was left active
+DefaultDependencies=no
+After=local-fs.target
+Before=systemd-udev-trigger.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/monitor-mode.sh restore
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target

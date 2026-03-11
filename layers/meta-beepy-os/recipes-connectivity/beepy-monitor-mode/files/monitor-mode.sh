@@ -181,6 +181,30 @@ cmd_stop() {
     systemctl start NetworkManager 2>/dev/null || true
 }
 
+cmd_restore() {
+    # Early-boot firmware restore: run BEFORE brcmfmac driver loads.
+    # Only touches firmware files — no rmmod/modprobe/iw needed.
+    [ -f "${STOCK_FW}" ] || { echo "No stock firmware backup found; nothing to restore."; exit 0; }
+
+    discover_primary_fw
+    if [ ! -f "${PRIMARY_FW}" ]; then
+        echo "No active firmware found in standard paths; nothing to restore."
+        exit 0
+    fi
+
+    if cmp -s "${PRIMARY_FW}" "${NEXMON_FW}" 2>/dev/null; then
+        echo "Nexmon firmware detected, restoring stock before driver load..."
+        copy_fw_to_targets "${STOCK_FW}" ${FW_TARGETS}
+        if [ -f "${STOCK_CLM}" ]; then
+            copy_fw_to_targets "${STOCK_CLM}" ${CLM_TARGETS}
+        fi
+        sync
+        echo "Stock firmware restored; brcmfmac will load in managed mode."
+    else
+        echo "Stock firmware already active; nothing to restore."
+    fi
+}
+
 cmd_status() {
     iw dev "${IFACE}" info >/dev/null 2>&1 \
         || { echo "Interface ${IFACE} not found"; exit 1; }
@@ -201,9 +225,10 @@ cmd_status() {
 case "$1" in
     start|enable)   cmd_start "$@" ;;
     stop|disable)   cmd_stop ;;
+    restore)        cmd_restore ;;
     status)         cmd_status ;;
     *)
-        echo "Usage: $0 {start <channel>|stop|status}"
+        echo "Usage: $0 {start <channel>|stop|restore|status}"
         exit 1
         ;;
 esac
