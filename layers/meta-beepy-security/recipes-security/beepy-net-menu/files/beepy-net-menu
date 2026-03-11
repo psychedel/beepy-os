@@ -4,6 +4,7 @@
 CAPTURE_DIR="/data/captures"
 MON_IFACE_FILE="/tmp/beepy_mon_iface"
 BC_CACHE="/tmp/beepy_ap_cache"   # cached AP list from last bettercap scan
+DEFAULT_WORDLIST="/usr/share/wordlists/wpa-top4800.txt"
 # ------------------------
 
 pause() {
@@ -249,8 +250,8 @@ aircrack_crack() {
         case "${_ans:-Y}" in y|Y) capfile="$_fixed" ;; esac
     fi
 
-    read -e -i "/data/wordlist.txt" -p "Wordlist: " wordlist
-    wordlist="${wordlist:-/data/wordlist.txt}"
+    read -e -i "$DEFAULT_WORDLIST" -p "Wordlist: " wordlist
+    wordlist="${wordlist:-$DEFAULT_WORDLIST}"
 
     if [ ! -f "$wordlist" ]; then
         echo "Wordlist not found: $wordlist"
@@ -281,7 +282,7 @@ run_wifite() {
     printf "Select [1]: "
     read wmode
 
-    read -e -i "/data/wordlist.txt" -p "Wordlist (Enter to skip): " _dict
+    read -e -i "$DEFAULT_WORDLIST" -p "Wordlist (Enter to skip): " _dict
     if [ -f "$_dict" ]; then
         _dict_arg="--dict $_dict"
     else
@@ -543,8 +544,8 @@ bettercap_capture_handshake() {
         read _ans
         case "${_ans:-Y}" in
             y|Y)
-                read -e -i "/data/wordlist.txt" -p "Wordlist: " _wl
-                _wl="${_wl:-/data/wordlist.txt}"
+                read -e -i "$DEFAULT_WORDLIST" -p "Wordlist: " _wl
+                _wl="${_wl:-$DEFAULT_WORDLIST}"
                 if [ ! -f "$_wl" ]; then
                     echo "Wordlist not found: $_wl"
                 else
@@ -649,8 +650,8 @@ evil_twin() {
         read _ans
         case "${_ans:-Y}" in
             y|Y)
-                read -e -i "/data/wordlist.txt" -p "Wordlist: " _wl
-                _wl="${_wl:-/data/wordlist.txt}"
+                read -e -i "$DEFAULT_WORDLIST" -p "Wordlist: " _wl
+                _wl="${_wl:-$DEFAULT_WORDLIST}"
                 if [ ! -f "$_wl" ]; then
                     echo "Wordlist not found: $_wl"
                 else
