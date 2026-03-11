@@ -16,4 +16,5 @@ RDEPENDS:${PN} = "\
     socat \
     bettercap \
     wifite \
+    wordlists \
 "
