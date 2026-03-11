@@ -91,7 +91,9 @@ wifi_connect() {
     printf "Select number: "
     read sel
 
-    ssid="$(sed -n "${sel}p" /tmp/wifi_list | cut -d: -f1)"
+    line="$(sed -n "${sel}p" /tmp/wifi_list)"
+    ssid="$(echo "$line" | cut -d: -f1)"
+    sec="$(echo "$line" | cut -d: -f3-)"
     rm -f /tmp/wifi_list
 
     if [ -z "$ssid" ]; then
@@ -101,18 +103,17 @@ wifi_connect() {
     fi
 
     printf "Password (empty for open network): "
-    stty -echo
     read pass
-    stty echo
-    echo
+
+    nmcli connection delete "$ssid" 2>/dev/null
 
     if [ -z "$pass" ]; then
         nmcli dev wifi connect "$ssid"
     else
         nmcli dev wifi connect "$ssid" password "$pass"
     fi
-
     echo "Connection attempt finished."
+
     pause
 }
 
