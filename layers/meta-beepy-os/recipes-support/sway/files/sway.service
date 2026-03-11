@@ -7,7 +7,7 @@ Wants=seatd.service
 Type=simple
 User=beepy
 
-ExecStartPre=-/bin/systemctl stop getty@tty1.service
+ExecStartPre=-sudo /bin/systemctl stop getty@tty1.service
 
 RuntimeDirectory=user/1000
 RuntimeDirectoryPreserve=yes
