@@ -2778,18 +2778,7 @@ diff -ruN a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/cfg80211.c b/driver
  	c0_limits[i++].types = BIT(NL80211_IFTYPE_STATION);
  	if (mon_flag) {
  		c0_limits[i].max = 1;
-@@ -7880,6 +7252,10 @@
- 	if (!ifp->drvr->settings->roamoff)
- 		wiphy->flags |= WIPHY_FLAG_SUPPORTS_FW_ROAM;
- 	if (brcmf_feat_is_enabled(ifp, BRCMF_FEAT_FWSUP)) {
-+		wiphy_ext_feature_set(wiphy,
-+				      NL80211_EXT_FEATURE_4WAY_HANDSHAKE_STA_PSK);
-+		wiphy_ext_feature_set(wiphy,
-+				      NL80211_EXT_FEATURE_4WAY_HANDSHAKE_STA_1X);
- 		if (brcmf_feat_is_enabled(ifp, BRCMF_FEAT_SAE))
- 			wiphy_ext_feature_set(wiphy,
- 					      NL80211_EXT_FEATURE_SAE_OFFLOAD);
-@@ -7891,8 +7267,6 @@
+@@ -7891,8 +7263,6 @@
  			wiphy_ext_feature_set(wiphy,
  					      NL80211_EXT_FEATURE_SAE_OFFLOAD_AP);
  	}
