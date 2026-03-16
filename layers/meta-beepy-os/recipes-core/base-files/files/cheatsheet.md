@@ -3,6 +3,40 @@
 =============================================
 
 ---------------------------------------------
+  KEYBOARD LAYERS  (Sym / 3rd / Win)
+---------------------------------------------
+  Key   Base  Sym   3rd   Win
+  ---   ----  ---   ---   ---
+  Q      q     #     {
+  W      w     1     }     F1
+  E      e     2     [     F2
+  R      r     3     ]     F3
+  T      t     (     <     F11
+  Y      y     )     >     F12
+  U      u     _     ^     PgUp
+  I      i     -     ~
+  O      o     +     =     PgDn
+  P      p     @     |
+  A      a     *
+  S      s     4     `     F4
+  D      d     5     %     F5
+  F      f     6     \     F6
+  G      g     /
+  H      h     :           left
+  J      j     ;           down
+  K      k     '           up
+  L      l     "           right
+  Z      z     7     &     F7
+  X      x     8     *     F8
+  C      c     9           F9
+  V      v     ?           F10
+  B      b     !
+  N      n     ,           Home
+  M      m     .           End
+  $      $    mute
+  MIC    -     0
+
+---------------------------------------------
   PHYSICAL LAYOUT
 ---------------------------------------------
 
@@ -43,40 +77,6 @@ MOD4  (hold WIN)
   [ ^ ][   ][        SPACE        ][SYM]         [ ^ ]
 
   * arrows conflict with SYM (SYM runs first)
-
----------------------------------------------
-  KEYBOARD LAYERS  (Sym / 3rd / Win)
----------------------------------------------
-  Key   Base  Sym   3rd   Win
-  ---   ----  ---   ---   ---
-  Q      q     #     {
-  W      w     1     }     F1
-  E      e     2     [     F2
-  R      r     3     ]     F3
-  T      t     (     <     F11
-  Y      y     )     >     F12
-  U      u     _     ^     PgUp
-  I      i     -     ~
-  O      o     +     =     PgDn
-  P      p     @     |
-  A      a     *
-  S      s     4     `     F4
-  D      d     5     %     F5
-  F      f     6     \     F6
-  G      g     /
-  H      h     :           left
-  J      j     ;           down
-  K      k     '           up
-  L      l     "           right
-  Z      z     7     &     F7
-  X      x     8     *     F8
-  C      c     9           F9
-  V      v     ?           F10
-  B      b     !
-  N      n     ,           Home
-  M      m     .           End
-  $      $    mute
-  MIC    -     0
 
 ---------------------------------------------
   SPECIAL KEYS
