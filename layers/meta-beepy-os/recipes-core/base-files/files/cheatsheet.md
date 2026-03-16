@@ -1,11 +1,51 @@
 =============================================
-        Sway Cheatsheet -- Beepy OS
+          Beepy OS -- Quick Reference
 =============================================
 
-  Mod = Super (Win/Berry key)
+---------------------------------------------
+  PHYSICAL LAYOUT
+---------------------------------------------
+
+BASE
+
+  [ CALL ON ] [   WIN   ] [  MENU   ] [ CALL OFF ]
+
+  [ Q ][ W ][ E ][ R ][ T ][ Y ][ U ][ I ][ O ][ P ]
+  [ A ][ S ][ D ][ F ][ G ][ H ][ J ][ K ][ L ][ <-- ]
+  [ALT][ Z ][ X ][ C ][ V ][ B ][ N ][ M ][ $ ][ ENT ]
+  [ ^ ][MIC][        SPACE        ][SYM]         [ ^ ]
+
+SYM  (tap or hold SYM)
+
+  [ CALL ON ] [   WIN   ] [  MENU   ] [ CALL OFF ]
+
+  [ # ][ 1 ][ 2 ][ 3 ][ ( ][ ) ][ _ ][ - ][ + ][ @ ]
+  [ * ][ 4 ][ 5 ][ 6 ][ / ][ : ][ ; ][ ' ][ " ][ <-- ]
+  [ALT][ 7 ][ 8 ][ 9 ][ ? ][ ! ][ , ][ . ][MUT][ ENT ]
+  [ ^ ][ 0 ][        SPACE        ][SYM]         [ ^ ]
+
+SYM + SHIFT  (third layer)
+
+  [ CALL ON ] [   WIN   ] [  MENU   ] [ CALL OFF ]
+
+  [ { ][ } ][ [ ][ ] ][ < ][ > ][ ^ ][ ~ ][ = ][ | ]
+  [ * ][ ` ][ % ][ \ ][ / ][ : ][ ; ][ ' ][ " ][ <-- ]
+  [ALT][ & ][ * ][ 9 ][ ? ][ ! ][ , ][ . ][MUT][ ENT ]
+  [ ^ ][ 0 ][        SPACE        ][SYM]         [ ^ ]
+
+MOD4  (hold WIN)
+
+  [ CALL ON ] [   WIN   ] [  MENU   ] [ CALL OFF ]
+
+  [   ][ F1 ][ F2 ][ F3 ][F11][F12][PgU][   ][PgD][   ]
+  [   ][ F4 ][ F5 ][ F6 ][   ][ < ][ v ][ ^ ][ > ][ <-- ]
+  [ALT][ F7 ][ F8 ][ F9 ][F10][   ][Hom][End][   ][ ENT ]
+  [ ^ ][   ][        SPACE        ][SYM]         [ ^ ]
+
+  * arrows conflict with SYM (SYM runs first)
 
 ---------------------------------------------
-  KEYBOARD LAYERS
+  KEYBOARD LAYERS  (Sym / 3rd / Win)
 ---------------------------------------------
   Key   Base  Sym   3rd   Win
   ---   ----  ---   ---   ---
@@ -38,82 +78,79 @@
   $      $    mute
   MIC    -     0
 
+---------------------------------------------
+  SPECIAL KEYS
+---------------------------------------------
+  WIN (Berry)  Mod4 -- hold=MOD4 layer, tap=META
+  MENU         KEY_MENU (back / context menu)
+  CALL ON      KEY_PHONE (answer call)
+  CALL OFF     KEY_HANGUP (end call)
+  MIC          KEY_MICMUTE (mute microphone)
+  $            dedicated key, produces "$"
+  MUT (SYM+$)  KEY_MUTE (audio mute)
 
 ---------------------------------------------
-  APPLICATIONS
+  SCREEN INDICATORS
 ---------------------------------------------
-  Mod+Return        Open terminal (foot)
-  Mod+A             App launcher (dmenu)
-
----------------------------------------------
-  WINDOW MANAGEMENT
----------------------------------------------
-  Mod+Q             Kill focused window
-  Mod+G             Toggle fullscreen
-  Mod+Space         Toggle floating / tiling
-  Mod+B             Split horizontally
-
----------------------------------------------
-  WORKSPACES
----------------------------------------------
-  Mod+1..4          Switch to workspace 1-4
-  Mod+P             Previous workspace
-  Mod+I             Next workspace
-  Mod+Shift+P       Move window to prev workspace
-  Mod+Shift+I       Move window to next workspace
-
----------------------------------------------
-  FOCUS
----------------------------------------------
-  Keyboard focus not available (hjkl send
-  bare arrow keys -- see MOD4 layer below).
-  Use touchpad or mouse to move Sway focus.
-
----------------------------------------------
-  MOD4 LAYER  (hold Win key)
----------------------------------------------
-  F-keys (key with matching SYM digit):
-
-  Win+W=F1   Win+E=F2   Win+R=F3
-  Win+S=F4   Win+D=F5   Win+F=F6
-  Win+Z=F7   Win+X=F8   Win+C=F9
-  Win+V=F10  Win+T=F11  Win+Y=F12
-
-  Navigation:
-  Win+H = left    Win+J = down
-  Win+K = up      Win+L = right
-  Win+U = PgUp    Win+O = PgDn
-  Win+N = Home    Win+M = End
-
-  Unmapped keys pass through as Win+key.
-  Lone Win tap -> META (opens Sway launcher).
-
----------------------------------------------
-  SYM LAYER  (tap or hold SYM)
----------------------------------------------
-  Q=#  W=1  E=2  R=3  T=(  Y=)  U=_  I=-
-  A=*  S=4  D=5  F=6  H=:  J=;  K='  L="
-       Z=7  X=8  C=9  G=/  B=!  V=?
-  MIC=0  N=,  M=.  $=mute  O=+  P=@
-
----------------------------------------------
-  SYM + SHIFT  (third layer)
----------------------------------------------
-  Q={  W=}  E=[  R=]  T=<  Y=>  U=^  I=~
-  O==  P=|
-  S=`  D=%  F=\  Z=&  X=*  C=9
+  ^ (slot 0)   Shift
+  C (slot 2)   Ctrl
+  A (slot 3)   Alt
+  S (slot 4)   SYM
+  T (slot 6)   Touch / trackpad mode
 
 ---------------------------------------------
   MODIFIERS  (sticky)
 ---------------------------------------------
-  Shift           [S]  Uppercase
+  Shift           [^]  Uppercase
   Alt (bot-left)  [A]  Alt modifier
   SYM             [S]  Symbol layer
-  CALL ON         [C]  Ctrl (sticky)
+  CALL ON         [C]  Ctrl
 
   tap        = one-shot (next key only)
   hold       = continuous
   double-tap = locked (until tapped again)
+
+---------------------------------------------
+  PRIORITY CHAIN
+---------------------------------------------
+  keypress -> FW -> Touch -> Modifiers/SYM
+           -> MOD4 -> Sway / app
+
+  SYM runs before MOD4: when SYM is active,
+  MOD4 arrows (H J K L U O N M) are blocked.
+
+---------------------------------------------
+  EXAMPLES
+---------------------------------------------
+  WIN tap              META (Sway launcher)
+  WIN + 1..4           switch workspace
+  WIN + Q              kill window
+  WIN + H/J/K/L        arrow keys (terminal)
+  WIN + W              F1 (help in man/vim)
+  WIN + N/M            Home / End
+  SYM + H              : (colon)
+  SYM + G              / (slash)
+  SYM + Q              # (hash)
+  CTRL tap, then C     Ctrl+C  (one-shot)
+  CTRL double-tap      Ctrl locked
+
+---------------------------------------------
+  SWAY
+---------------------------------------------
+  Mod+Return    terminal (foot)
+  Mod+A         app launcher (dmenu)
+  Mod+Q         kill focused window
+  Mod+G         toggle fullscreen
+  Mod+Space     toggle floating / tiling
+  Mod+B         split horizontally
+  Mod+1..4      switch workspace
+  Mod+P         previous workspace
+  Mod+I         next workspace
+  Mod+Shift+P   move window to prev workspace
+  Mod+Shift+I   move window to next workspace
+
+  Note: Mod+H/J/K/L send bare arrow keys --
+  Sway window focus requires touchpad/mouse.
 
 ---------------------------------------------
   TOUCHPAD
@@ -144,5 +181,4 @@
 ---------------------------------------------
   MOUSE
 ---------------------------------------------
-  Ctrl+LMB  Emulate right click
-
+  Ctrl+LMB  Emulate right click (Sway)
