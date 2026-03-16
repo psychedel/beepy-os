@@ -12,7 +12,8 @@ beepy-kbd-objs += \
 	src/input_display.o \
 	src/input_modifiers.o \
 	src/input_touch.o \
-	src/input_meta.o
+	src/input_meta.o \
+	src/input_super.o
 
 ccflags-y := -g -std=gnu99 -Wno-declaration-after-statement
 
