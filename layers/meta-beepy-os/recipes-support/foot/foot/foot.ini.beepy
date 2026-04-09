@@ -13,3 +13,12 @@ blink=no
 [colors]
 background=000000
 foreground=dddddd
+
+[key-bindings]
+scrollback-up-line=Control+k
+scrollback-down-line=Control+j
+;scrollback-up-line=Control+Up
+;scrollback-down-line=Control+Down
+
+scrollback-up-page=Control+u
+scrollback-down-page=Control+d

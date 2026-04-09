@@ -31,7 +31,8 @@ default_floating_border pixel 2
 # Terminal
 bindsym Mod4+Return exec foot
 
-bindsym Mod4+d exec dmenu-wl_run
+# Launcher — Mod4+a (d/e/f/r/t/v are remapped to F-keys by the keyboard driver)
+bindsym Mod4+a exec dmenu-wl_run
 
 bindsym Mod4+1 workspace 1
 bindsym Mod4+2 workspace 2
@@ -39,52 +40,36 @@ bindsym Mod4+3 workspace 3
 bindsym Mod4+4 workspace 4
 
 
-# Reload / exit / kill
-bindsym Mod4+c reload
-bindsym Mod4+e exit
+# Kill window
 bindsym Mod4+q kill
 
-# Focus movement (vim)
-bindsym Mod4+h focus left
-bindsym Mod4+j focus down
-bindsym Mod4+k focus up
-bindsym Mod4+l focus right
-
-# Focus movement (arrows)
+# NOTE: Mod4+h/j/k/l are intercepted by the keyboard driver and emit bare
+# arrow keys (for terminal/vim navigation). Sway focus via keyboard is
+# not available — use the touchpad or connect a pointer device.
+#
+# Mod4+arrows below work if an external keyboard with arrow keys is attached.
 bindsym Mod4+Left  focus left
 bindsym Mod4+Down  focus down
 bindsym Mod4+Up    focus up
 bindsym Mod4+Right focus right
 
-# Workspace navigation (letters)
-bindsym Mod4+u workspace prev
+# Workspace navigation
+# Mod4+p = previous  (u was remapped to PgUp by driver)
+# Mod4+i = next      (i is not remapped)
+bindsym Mod4+p workspace prev
 bindsym Mod4+i workspace next
 workspace_auto_back_and_forth no
 
 # Move window
-bindsym Mod4+Shift+u move container to workspace prev
+bindsym Mod4+Shift+p move container to workspace prev
 bindsym Mod4+Shift+i move container to workspace next
 
-# Layout / tabs
-bindsym Mod4+t layout tabbed
-bindsym Mod4+f fullscreen toggle
-bindsym Mod4+v splitv
+# Layout / window
+# Mod4+g = fullscreen  (f was remapped to F6 by driver)
+# Mod4+b = split horiz (b is not remapped)
+bindsym Mod4+g fullscreen toggle
 bindsym Mod4+b splith
 bindsym Mod4+space floating toggle
-
-### --------------------------------------------------
-### Resize mode
-### --------------------------------------------------
-mode "resize" {
-    bindsym h resize shrink width 10px
-    bindsym l resize grow width 10px
-    bindsym k resize shrink height 10px
-    bindsym j resize grow height 10px
-
-    bindsym Return mode "default"
-    bindsym Escape mode "default"
-}
-bindsym Mod4+r mode "resize"
 
 ### --------------------------------------------------
 ### Mouse helpers
